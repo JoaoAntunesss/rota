@@ -20,6 +20,6 @@ function desenhar() {
 }
 function novo(x) { X = x; t0 = performance.now(); if (!X.cfg) return; tema(X.cfg); if (!Q) { const e = $('#hud'); e.style.opacity = X.cfg.opacidade; e.style.zoom = X.cfg.escala; } desenhar(); if (!Q && a1) medir(); }
 $(Q ? '#medir' : '#painel').remove(); if (Q) $('#painel').hidden = false;
-if (!Q) document.fonts.ready.then(medir);
+if (!Q) document.fonts.addEventListener('loadingdone', () => a1 && medir()); // a letra chega depois e muda a largura
 window.rota.ouvir('estado', novo); window.rota.ouvir('dados', d => { D = d; desenhar(); }); setInterval(desenhar, 1000);
 (async () => { D = await window.rota.dados(); novo(await window.rota.pronto()); })();
