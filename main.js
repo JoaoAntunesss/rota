@@ -6,8 +6,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { tema: 'aw', cor: '', imagem: '', lingua: 'en_GB', autoRunas: false, autoFeiticos: false, autoItens: false, atualiza: true, hud: true, quando: 'sempre', canto: 'esq', margem: 20, ecra: 0, leve: true, ritmo: 2, mini: false, ecraVisto: false, atalhos: { painel: 'Control+Shift+D', hud: 'Control+Shift+H', mini: 'Control+Shift+M', canto: 'Control+Shift+K', janela: 'Control+Shift+L' }, opacidade: .9, escala: 1, blocos: { eu: true, objetivos: true, item: true, habilidade: true, sessao: true, equipas: true }, arranque: false, lol: '', elo: 'emerald_plus' };
-let cfg = { ...CFG, ...ler('definicoes.json', {}) }; cfg.blocos = { ...CFG.blocos, ...cfg.blocos }; cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos };
+const CFG = { tema: 'aw', cor: '', imagem: '', lingua: 'en_GB', autoRunas: false, autoFeiticos: false, autoItens: false, atualiza: true, hud: true, quando: 'sempre', canto: 'esq', margem: 20, ecra: 0, leve: true, ritmo: 2, mini: false, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K' }, opacidade: .9, escala: 1, blocos: { eu: true, objetivos: true, item: true, habilidade: true, sessao: true, equipas: true }, arranque: false, lol: '', elo: 'emerald_plus' };
+let cfg = { ...CFG, ...ler('definicoes.json', {}) }; cfg.blocos = { ...CFG.blocos, ...cfg.blocos }; cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos }; if (cfg.atalhos.painel === 'Control+Shift+D') cfg.atalhos.painel = CFG.atalhos.painel;
 if (cfg.leve) app.disableHardwareAcceleration(); // a placa gráfica fica toda para o jogo
 let lps = ler('lp.json', {}); // LP depois de cada ranked, por conta
 let jogos = ler('jogos.json', {}); // jogos já vistos, só neste PC
@@ -168,10 +168,10 @@ const alternarMini = () => { cfg.mini = !cfg.mini; if (!cfg.hud) cfg.hud = true;
 const mudarCanto = () => { const l = ['esq', 'dir', 'dirb', 'esqb']; cfg.canto = l[(l.indexOf(cfg.canto) + 1) % 4]; guardarCfg(); sincHud(); enviar(); };
 const alternarJanela = () => { if (viva(janela) && janela.isVisible() && janela.isFocused()) janela.close(); else abrir(); };
 // As teclas do jogo só ficam presas durante uma partida; fora dela continuam livres para os outros programas.
-const TECLAS = { painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto }; let presas = false;
+const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto }; let presas = false;
 function atalhos() {
   globalShortcut.unregisterAll(); const mau = []; presas = !!E.vivo;
-  for (const [k, f] of [['janela', alternarJanela], ...Object.entries(TECLAS)]) { let ok = false; try { ok = globalShortcut.register(cfg.atalhos[k], f); } catch {} if (!ok) mau.push(k); }
+  for (const [k, f] of Object.entries(TECLAS)) { let ok = false; try { ok = globalShortcut.register(cfg.atalhos[k], f); } catch {} if (!ok) mau.push(k); }
   if (!presas) for (const k in TECLAS) if (!mau.includes(k)) globalShortcut.unregister(cfg.atalhos[k]);
   return mau;
 }
@@ -213,6 +213,10 @@ ipcMain.handle('exemplo', (_, sim) => {
   sincHud(); enviar();
 });
 ipcMain.handle('painel', alternarPainel);
+ipcMain.handle('admin', () => new Promise(ok => { // se o jogo corre como administrador, as teclas só chegam a quem também corre assim
+  if (process.platform !== 'win32') return ok({ erro: 'Só no Windows.' });
+  app.releaseSingleInstanceLock(); require('child_process').execFile('powershell', ['-NoProfile', '-Command', `Start-Process -FilePath '${process.execPath.replace(/'/g, "''")}' -Verb RunAs`], { windowsHide: true }, e => { if (!e) return app.exit(0); app.requestSingleInstanceLock(); ok({ erro: 'Não deste autorização, ficou como estava.' }); });
+}));
 ipcMain.handle('modoEcra', async (_, m) => {
   if (naPartida || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) return { erro: 'Estás em jogo. Muda no próprio jogo: Esc, Vídeo, Modo de janela.' };
   const ok = await Ecra.mudar(lcu, lcu.pasta || cfg.lol, String(m)); await verEcra(); return ok ? {} : { erro: 'Não consegui mudar. Dentro do jogo: Esc, Vídeo, Modo de janela.' };
