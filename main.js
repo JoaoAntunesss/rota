@@ -6,7 +6,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { tema: 'aw', cor: '', imagem: '', lingua: 'en_GB', autoRunas: false, autoFeiticos: false, autoItens: false, atualiza: true, hud: true, quando: 'sempre', canto: 'esq', margem: 20, ecra: 0, leve: true, ritmo: 2, mini: false, atalhos: { painel: 'Control+Shift+D', hud: 'Control+Shift+H', mini: 'Control+Shift+M', canto: 'Control+Shift+K', janela: 'Control+Shift+L' }, opacidade: .9, escala: 1, blocos: { eu: true, objetivos: true, item: true, habilidade: true, sessao: true, equipas: true }, arranque: false, lol: '', elo: 'emerald_plus' };
+const CFG = { tema: 'aw', cor: '', imagem: '', lingua: 'en_GB', autoRunas: false, autoFeiticos: false, autoItens: false, atualiza: true, hud: true, quando: 'sempre', canto: 'esq', margem: 20, ecra: 0, leve: true, ritmo: 2, mini: false, ecraVisto: false, atalhos: { painel: 'Control+Shift+D', hud: 'Control+Shift+H', mini: 'Control+Shift+M', canto: 'Control+Shift+K', janela: 'Control+Shift+L' }, opacidade: .9, escala: 1, blocos: { eu: true, objetivos: true, item: true, habilidade: true, sessao: true, equipas: true }, arranque: false, lol: '', elo: 'emerald_plus' };
 let cfg = { ...CFG, ...ler('definicoes.json', {}) }; cfg.blocos = { ...CFG.blocos, ...cfg.blocos }; cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos };
 if (cfg.leve) app.disableHardwareAcceleration(); // a placa gráfica fica toda para o jogo
 let lps = ler('lp.json', {}); // LP depois de cada ranked, por conta
@@ -15,7 +15,7 @@ const builds = new Builds(PASTA), EN = Object.fromEntries(require('./dados/en_GB
 const liso = t => String(t).toLowerCase().replace(/&.*$/, '').replace(/[^a-z0-9]/g, ''), porNome = t => (dados.campeoes.find(c => liso(EN[c.id] || c.nome) === liso(t) || c.chave.toLowerCase() === liso(t)) || {}).id;
 const elo = () => cfg.elo !== 'meu' ? cfg.elo : String((E.rank && E.rank.solo && E.rank.solo.tier !== 'NONE' && E.rank.solo.tier) || 'all').toLowerCase();
 const lcu = new LCU(); let dados, janela, hud, quadro, tabuleiro, tinhaJanela = false, ecras = [], painelAberto = false, ultimoJogo = null;
-const E = { ligado: false, fase: 'None', eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null, exemplo: false, aviso: '', ecra: { modo: null, tapado: false }, nova: { estado: 'parado' }, app: app.getVersion() };
+const E = { ligado: false, fase: 'None', eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null, exemplo: false, aviso: '', ecra: null, nova: { estado: 'parado' }, app: app.getVersion() };
 const nova = new Atualizar(PASTA, app.getVersion(), e => { E.nova = e; if (viva(janela)) janela.webContents.send('nova', e); });
 const verNova = () => { if (cfg.atualiza && !naPartida && (app.isPackaged || process.env.ROTA_GH)) nova.procurar(); };
 
@@ -177,7 +177,7 @@ function atalhos() {
 }
 // Um jogo em ecrã inteiro volta a pôr-se em primeiro; a sobreposição regressa ao topo sem lhe tirar o foco.
 setInterval(() => { for (const j of [hud, quadro]) if (viva(j) && j.isVisible()) { j.setAlwaysOnTop(true, 'screen-saver'); j.moveTop(); } }, 1000);
-const verEcra = async () => { E.ecra = await Ecra.ver(lcu.pasta || cfg.lol); enviar(); };
+const verEcra = async () => { E.ecra = Ecra.ver(lcu.pasta || cfg.lol); enviar(); };
 
 ipcMain.handle('dados', () => dados);
 ipcMain.handle('pronto', () => ({ ...E, cfg, painel: painelAberto, ecras }));
@@ -213,7 +213,10 @@ ipcMain.handle('exemplo', (_, sim) => {
   sincHud(); enviar();
 });
 ipcMain.handle('painel', alternarPainel);
-ipcMain.handle('ecraInteiro', async () => { await Ecra.corrigir(lcu.pasta || cfg.lol); await verEcra(); });
+ipcMain.handle('modoEcra', async (_, m) => {
+  if (naPartida || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) return { erro: 'Estás em jogo. Muda no próprio jogo: Esc, Vídeo, Modo de janela.' };
+  const ok = await Ecra.mudar(lcu, lcu.pasta || cfg.lol, String(m)); await verEcra(); return ok ? {} : { erro: 'Não consegui mudar. Dentro do jogo: Esc, Vídeo, Modo de janela.' };
+});
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });
 ipcMain.handle('instalarNova', () => { if (!naPartida && nova.instalar(true)) app.quit(); });
 
