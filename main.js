@@ -6,7 +6,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { tema: 'aw', cor: '', imagem: '', lingua: 'en_GB', autoRunas: false, autoFeiticos: false, autoItens: false, atualiza: true, hud: true, quando: 'sempre', canto: 'esq', margem: 20, ecra: 0, leve: true, ritmo: 2, mini: false, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K' }, opacidade: .9, escala: 1, blocos: { eu: true, objetivos: true, item: true, habilidade: true, sessao: true, equipas: true }, arranque: false, lol: '', elo: 'emerald_plus' };
+const CFG = { tema: 'aw', cor: '', imagem: '', lingua: 'en_GB', autoRunas: false, autoFeiticos: false, autoItens: false, atualiza: true, hud: true, quando: 'sempre', canto: 'esq', margem: 20, ecra: 0, leve: true, ritmo: 2, mini: false, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K' }, opacidade: .9, escala: 1, blocos: { eu: true, objetivos: true, item: true, habilidade: true, sessao: true, equipas: true }, arranque: false, abreLol: true, avisouFecho: false, lol: '', elo: 'emerald_plus' };
 let cfg = { ...CFG, ...ler('definicoes.json', {}) }; cfg.blocos = { ...CFG.blocos, ...cfg.blocos }; cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos }; if (cfg.atalhos.painel === 'Control+Shift+D') cfg.atalhos.painel = CFG.atalhos.painel;
 if (cfg.leve) app.disableHardwareAcceleration(); // a placa gráfica fica toda para o jogo
 let lps = ler('lp.json', {}); // LP depois de cada ranked, por conta
@@ -15,7 +15,13 @@ const builds = new Builds(PASTA), EN = Object.fromEntries(require('./dados/en_GB
 const liso = t => String(t).toLowerCase().replace(/&.*$/, '').replace(/[^a-z0-9]/g, ''), porNome = t => (dados.campeoes.find(c => liso(EN[c.id] || c.nome) === liso(t) || c.chave.toLowerCase() === liso(t)) || {}).id;
 const elo = () => cfg.elo !== 'meu' ? cfg.elo : String((E.rank && E.rank.solo && E.rank.solo.tier !== 'NONE' && E.rank.solo.tier) || 'all').toLowerCase();
 const lcu = new LCU(); let dados, janela, hud, quadro, tabuleiro, tinhaJanela = false, ecras = [], painelAberto = false, ultimoJogo = null;
-const E = { ligado: false, fase: 'None', eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null, exemplo: false, aviso: '', ecra: null, nova: { estado: 'parado' }, app: app.getVersion() };
+const LOGIN = { name: 'Rota', args: ['--escondida'] };
+// O Windows também deixa desligar isto no Gestor de Tarefas, por isso o que conta é o que ele diz.
+const arranque = sim => {
+  if (process.platform !== 'win32' || !app.isPackaged) return; app.setLoginItemSettings({ openAtLogin: false, name: 'pt.awdigital.rota' }); app.setLoginItemSettings({ ...LOGIN, openAtLogin: sim, enabled: sim });
+};
+const lerArranque = () => { if (process.platform === 'win32' && app.isPackaged) cfg.arranque = app.getLoginItemSettings(LOGIN).executableWillLaunchAtLogin; };
+const E = { guardado: false, ligado: false, fase: 'None', eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null, exemplo: false, aviso: '', ecra: null, nova: { estado: 'parado' }, app: app.getVersion() };
 const nova = new Atualizar(PASTA, app.getVersion(), e => { E.nova = e; if (viva(janela)) janela.webContents.send('nova', e); });
 const verNova = () => { if (cfg.atualiza && !naPartida && (app.isPackaged || process.env.ROTA_GH)) nova.procurar(); };
 
@@ -73,7 +79,10 @@ function fazTracker() {
   const eu = E.eu.puuid, vis = new Set(E.historico.map(p => p.jogo)), velhos = Object.values(jogos).map(j => j.find(p => p.puuid === eu)).filter(p => p && !p.curto && !vis.has(p.jogo)), l = [...E.historico, ...velhos].sort((a, b) => b.quando - a.quando), lp = lps[eu] || [];
   E.tracker = { sessao: T.sessao(l, lp), serie: T.serie(l), lp: lp.slice(-40), rotas: T.porRota(l), campeoes: A.porCampeao(l).slice(0, 8), ...T.gente(jogos, eu) };
 }
+// Com o cliente fechado mostra-se a última conta, do que ficou neste PC.
+function restaurar() { const u = ler('ultimo.json', null); if (!u || !u.eu) return; Object.assign(E, u, { guardado: true }); puuid = u.eu.puuid; fazTracker(); if (E.historico[0]) fazResumo(E.historico[0].jogo); }
 async function atualizar() {
+  E.guardado = false;
   const [r, h] = await Promise.all([lcu.rank(puuid), lcu.historico(puuid, 20)]);
   E.rank = r && r.queueMap ? { solo: r.queueMap.RANKED_SOLO_5x5, flex: r.queueMap.RANKED_FLEX_SR } : null;
   E.historico = A.doHistorico(h); E.medias = A.medias(E.historico); E.campeoes = A.porCampeao(E.historico).slice(0, 6);
@@ -86,6 +95,7 @@ async function atualizar() {
     jogos[p.jogo] = (j.participants || []).map(x => ({ ...A.participante(j, x), nome: (id[x.participantId] || {}).gameName || '', tag: (id[x.participantId] || {}).tagLine || '', puuid: (id[x.participantId] || {}).puuid === puuid ? puuid : undefined })); novos++;
     await new Promise(r => setTimeout(r, 250));
   }
+  gravar('ultimo.json', { eu: E.eu, rank: E.rank, historico: E.historico, medias: E.medias, campeoes: E.campeoes });
   if (novos) { const ks = Object.keys(jogos).sort((a, b) => b - a).slice(0, 400); jogos = Object.fromEntries(ks.map(k => [k, jogos[k]])); gravar('jogos.json', jogos); fazTracker(); }
   if (E.historico[0]) fazResumo(E.historico[0].jogo); enviar();
 }
@@ -126,7 +136,7 @@ async function passo() {
   if (E.exemplo) return;
   if (naPartida && await verVivo()) { voltas = 0; return enviar(); } // em jogo só se lê a partida
   const antes = E.ligado; if (!lcu.sessao) lcu.procurar(cfg.lol);
-  if (lcu.sessao) try { E.fase = await lcu.fase() || 'None'; E.ligado = true; if (!antes || !E.eu) { await carregarEu(); verEcra().catch(() => {}); } }
+  if (lcu.sessao) try { E.fase = await lcu.fase() || 'None'; E.ligado = true; if (!antes || !E.eu) { if (!antes && cfg.abreLol && !viva(janela) && !naPartida) abrir(true); await carregarEu(); verEcra().catch(() => {}); } }
   catch (e) { if (!e.codigo) { lcu.sessao = null; E.ligado = false; E.fase = 'None'; } } else E.ligado = false;
   if (E.ligado && E.fase === 'ChampSelect') await verSelecao(); else { E.selecao = null; autoFeito = 0; }
   const vivo = !naPartida && (!E.ligado || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) && await verVivo();
@@ -142,13 +152,16 @@ function segura(j) { j.webContents.setWindowOpenHandler(({ url }) => { if (/^htt
 // Fechar a janela liberta-a da memória; a app fica no tabuleiro.
 function abrir(calada) {
   if (viva(janela)) { if (calada !== true) { janela.show(); janela.focus(); } return; }
-  janela = new BrowserWindow({ width: 1280, height: 800, minWidth: 940, minHeight: 620, show: false, icon: icone, backgroundColor: '#0c0f17', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#8f9bb5', height: 44 }, webPreferences: pref });
-  janela.loadFile('ui/index.html'); janela.once('ready-to-show', () => calada === true ? janela.showInactive() : janela.show()); segura(janela);
+  const g = ler('janela.json', {}), cabe = g.b && screen.getAllDisplays().some(d => g.b.x < d.bounds.x + d.bounds.width - 200 && g.b.x + g.b.width > d.bounds.x + 200 && g.b.y >= d.bounds.y - 10 && g.b.y < d.bounds.y + d.bounds.height - 100);
+  janela = new BrowserWindow({ width: 1280, height: 800, ...(cabe ? g.b : {}), minWidth: 940, minHeight: 620, show: false, icon: icone, backgroundColor: '#0c0f17', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#8f9bb5', height: 44 }, webPreferences: pref });
+  janela.loadFile('ui/index.html'); if (cabe && g.max) janela.maximize();
+  janela.on('close', () => { gravar('janela.json', { b: janela.getNormalBounds(), max: janela.isMaximized() }); if (!cfg.avisouFecho && tabuleiro && process.platform === 'win32' && !app.saindo) { cfg.avisouFecho = true; guardarCfg(); tabuleiro.displayBalloon({ title: 'A Rota continua aberta', content: 'Está ao lado do relógio, à espera do LoL. Para a fechar, clica nela com o botão direito.', icon: nativeImage.createFromPath(icone) }); } });
+  janela.once('ready-to-show', () => calada === true ? janela.showInactive() : janela.show()); segura(janela);
 }
 const ecra = () => screen.getAllDisplays().find(d => d.id === cfg.ecra) || screen.getPrimaryDisplay();
 function sobre(ficheiro, bounds, opc) { // janela por cima do jogo: não recebe cliques nem teclas
   const j = new BrowserWindow({ ...bounds, show: false, transparent: true, frame: false, resizable: false, movable: false, focusable: false, skipTaskbar: true, hasShadow: false, icon: icone, webPreferences: { ...pref, backgroundThrottling: false } });
-  j.setIgnoreMouseEvents(true); j.setAlwaysOnTop(true, 'screen-saver'); j.setVisibleOnAllWorkspaces(true); j.loadFile('ui/hud.html', opc); segura(j); return j;
+  j.setIgnoreMouseEvents(true); j.setAlwaysOnTop(true, 'screen-saver'); j.setVisibleOnAllWorkspaces(true); j.loadFile('ui/hud.html', opc); segura(j); j.setBounds(bounds); return j;
 }
 let alturaHud = 420;
 function lugarHud() { // só do tamanho do que mostra
@@ -180,6 +193,7 @@ setInterval(() => { for (const j of [hud, quadro]) if (viva(j) && j.isVisible())
 const verEcra = async () => { E.ecra = Ecra.ver(lcu.pasta || cfg.lol); enviar(); };
 
 ipcMain.handle('dados', () => dados);
+ipcMain.handle('amostra', () => ({ vivo: require('./src/exemplo.js').fazer(dados, A).vivo, sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 } })); // para a pré-visualização
 ipcMain.handle('pronto', () => ({ ...E, cfg, painel: painelAberto, ecras }));
 ipcMain.on('altura', (e, h) => { if (viva(hud) && e.sender === hud.webContents && h > 20 && h < 2000 && Math.abs(h - alturaHud) > 1) { alturaHud = h; hud.setBounds(lugarHud()); } });
 ipcMain.handle('melhores', async (_, rota) => { try { return { l: await builds.melhores(String(rota), dados.versao, porNome) }; } catch { return { erro: true }; } });
@@ -198,7 +212,7 @@ ipcMain.handle('cfg', async (_, m) => {
   const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && typeof m[k] === typeof CFG[k]) cfg[k] = m[k];
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();
   if (cfg.lingua !== lg) { dados = await carregar(PASTA, cfg.lingua); for (const j of [janela, hud, quadro]) if (viva(j)) j.webContents.send('dados', dados); }
-  if ('arranque' in m && app.isPackaged) app.setLoginItemSettings({ openAtLogin: cfg.arranque });
+  if ('arranque' in m) { arranque(cfg.arranque); lerArranque(); }
   if ('lol' in m) lcu.sessao = null; sincHud(); enviar(); return { mau };
 });
 ipcMain.handle('imagem', async () => {
@@ -208,8 +222,8 @@ ipcMain.handle('imagem', async () => {
 });
 ipcMain.handle('pasta', async () => { const r = await dialog.showOpenDialog(janela, { title: 'Pasta do League of Legends', properties: ['openDirectory'] }); if (!r.canceled) { cfg.lol = r.filePaths[0]; guardarCfg(); lcu.sessao = null; enviar(); } });
 ipcMain.handle('exemplo', (_, sim) => {
-  if (sim) { const x = require('./src/exemplo.js').fazer(dados, A); Object.assign(E, x, { exemplo: true, ligado: false }); jogos = { ...x.jogos }; delete E.jogos; const g = lps; lps = { exemplo: x.lps }; fazTracker(); lps = g; delete E.lps; }
-  else { jogos = ler('jogos.json', {}); Object.assign(E, { exemplo: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null }); painelAberto = false; }
+  if (sim) { const x = require('./src/exemplo.js').fazer(dados, A); Object.assign(E, x, { exemplo: true, ligado: false, guardado: false }); jogos = { ...x.jogos }; delete E.jogos; const g = lps; lps = { exemplo: x.lps }; fazTracker(); lps = g; delete E.lps; }
+  else { jogos = ler('jogos.json', {}); Object.assign(E, { exemplo: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null }); painelAberto = false; restaurar(); }
   sincHud(); enviar();
 });
 ipcMain.handle('painel', alternarPainel);
@@ -224,14 +238,16 @@ ipcMain.handle('modoEcra', async (_, m) => {
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });
 ipcMain.handle('instalarNova', () => { if (!naPartida && nova.instalar(true)) app.quit(); });
 
+app.on('before-quit', () => { app.saindo = true; });
 app.on('second-instance', () => abrir());
 app.on('window-all-closed', () => {});
 app.on('will-quit', () => { globalShortcut.unregisterAll(); if (cfg.atualiza && !naPartida) nova.instalar(false); }); // ao sair, instala o que já estiver descarregado
 app.whenReady().then(async () => {
   app.setAppUserModelId('pt.awdigital.rota'); Menu.setApplicationMenu(null);
   dados = await carregar(PASTA, cfg.lingua);
-  if (!process.argv.includes('--escondida')) abrir();
-  try { tabuleiro = new Tray(icone); tabuleiro.setToolTip('Rota'); tabuleiro.on('click', () => abrir()); tabuleiro.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir a Rota', click: () => abrir() }, { label: 'Mostrar ou esconder no jogo', click: alternarHud }, { type: 'separator' }, { label: 'Sair', click: () => app.quit() }])); } catch {}
+  if (cfg.arranque) arranque(true); // versões antigas abriam a janela no arranque
+  lerArranque(); restaurar(); if (!process.argv.includes('--escondida')) abrir();
+  try { tabuleiro = new Tray(icone); tabuleiro.setToolTip('Rota'); tabuleiro.on('click', () => abrir()); tabuleiro.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir a Rota', click: () => abrir() }, { label: 'Mostrar ou esconder no jogo', click: alternarHud }, { label: 'Procurar atualizações', click: () => { abrir(); if (!naPartida) nova.procurar(); } }, { type: 'separator' }, { label: 'Sair', click: () => app.quit() }])); } catch {}
   atalhos(); const vEcras = () => { ecras = screen.getAllDisplays().map((d, i) => ({ id: d.id, nome: `Ecrã ${i + 1}, ${d.size.width} x ${d.size.height}` })); enviar(); }; vEcras(); screen.on('display-added', vEcras); screen.on('display-removed', vEcras);
   ciclo(); setTimeout(verNova, 5000); setInterval(verNova, 6 * 36e5);
 });

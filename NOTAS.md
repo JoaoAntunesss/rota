@@ -1,5 +1,6 @@
 Protótipo para testes.
 
-- Um botão passa o LoL a Sem Limites, que ocupa o ecrã todo e deixa a sobreposição aparecer sempre. Dá para voltar atrás.
-- Teclas durante o jogo: Shift+Tab (dez jogadores), Ctrl+X (abrir a Rota), Ctrl+Shift+M (minimizar), H (esconder) e K (canto). Todas se podem trocar.
-- Modo minimizado, numa linha só.
+- Iniciar com o computador: arranca escondida, ao lado do relógio, e mostra a janela quando abres o LoL.
+- Definições arrumadas por secções, com pré-visualização da sobreposição em tamanho real.
+- O início deixou de estar vazio e, com o LoL fechado, mostra os teus últimos dados guardados.
+- Lembra o tamanho e o sítio da janela, e já não mostra imagens partidas sem Internet.

@@ -11,6 +11,9 @@ const TIER = { IRON: 'Ferro', BRONZE: 'Bronze', SILVER: 'Prata', GOLD: 'Ouro', P
 const rk = (t, d) => t && TIER[t] ? TIER[t] + (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(t) ? '' : ' ' + d) : 'Sem rank';
 const ROTAS = { TOP: 'Topo', JUNGLE: 'Selva', MIDDLE: 'Meio', BOTTOM: 'Atirador', UTILITY: 'Suporte' };
 const pcV = (v, n) => n ? Math.round(v / n * 100) : 0;
+const pm = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+// Sem rede não ficam ícones partidos: fica só o quadrado do fundo.
+document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && !t.src.startsWith('data:')) t.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }, true);
 const tecla = a => a.replace('Control', 'Ctrl').split('+').join(' ');
 function tema(cfg) {
   const r = document.documentElement; r.dataset.tema = cfg.tema === 'meu' && !cfg.imagem ? 'aw' : cfg.tema;

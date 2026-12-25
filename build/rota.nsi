@@ -66,6 +66,7 @@ Section "Uninstall"
   Delete "$DESKTOP\Rota.lnk"
   Delete "$SMPROGRAMS\Rota.lnk"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "pt.awdigital.rota"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Rota"
   DeleteRegKey HKCU "${UN}"
   fim:
 SectionEnd
