@@ -8,7 +8,7 @@ Companheiro de League of Legends para Windows: builds, runas, tracker e uma sobr
 
 - Lê o cliente do LoL aberto no PC (LCU) e a Live Client Data API do próprio jogo, em `127.0.0.1`.
 - Não lê nem altera a memória do jogo, não injeta nada e não joga pela pessoa.
-- Não mostra tempos de recarga dos adversários, não identifica jogadores anónimos e não calcula MMR.
+- Não mostra tempos de recarga dos adversários, não identifica jogadores anónimos, não calcula MMR e não mostra percentagens de Augments nem de itens da Arena.
 - As builds vêm do [OP.GG](https://op.gg).
 
 ## Atualizações

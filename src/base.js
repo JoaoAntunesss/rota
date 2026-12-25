@@ -34,7 +34,8 @@ function rotaBase(c) { return { atirador: 'BOTTOM', encantador: 'UTILITY', guard
 function sugestao(c, rota) {
   let k = classe(c); if (rota === 'UTILITY' && ['tanque', 'lutador'].includes(k)) k = 'guarda';
   const b = B[k], s = { ...b, classe: k, inicio: [...b.inicio], feiticos: [...b.feiticos] };
-  if (rota === 'JUNGLE') { s.feiticos = [4, 11]; s.inicio = [1103, 2003]; }
+  if (rota === 'ARAM') { s.feiticos = [4, 32]; s.inicio = [1001, 2003]; }
+  else if (rota === 'JUNGLE') { s.feiticos = [4, 11]; s.inicio = [1103, 2003]; }
   else if (rota === 'UTILITY') s.inicio = [3865, 2003];
   return s;
 }

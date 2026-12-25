@@ -1,6 +1,6 @@
 Protótipo para testes.
 
-- Iniciar com o computador: arranca escondida, ao lado do relógio, e mostra a janela quando abres o LoL.
-- Definições arrumadas por secções, com pré-visualização da sobreposição em tamanho real.
-- O início deixou de estar vazio e, com o LoL fechado, mostra os teus últimos dados guardados.
-- Lembra o tamanho e o sítio da janela, e já não mostra imagens partidas sem Internet.
+- Builds, runas, feitiços e itens para ARAM, escolhidos sozinhos quando a seleção é de ARAM.
+- As médias deixam de misturar o ARAM com o mapa normal.
+- Privacidade: o que a Rota guarda, com quem fala, e um botão para apagar tudo.
+- O valor dos itens das equipas vem desligado de origem.

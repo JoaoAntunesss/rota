@@ -23,7 +23,7 @@ function ler(t) {
 let vez = Promise.resolve(), n = 0;
 function chamar(nome, args) { // um pedido de cada vez
   const f = async () => {
-    const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: nome, arguments: { ...args, client_app: 'Rota/0.2 (awdigital.pt)' } } }) });
+    const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: nome, arguments: { ...args, client_app: 'Rota/0.7 (awdigital.pt)' } } }) });
     if (!r.ok) throw Object.assign(new Error('O OP.GG respondeu ' + r.status), { rede: true });
     let t = await r.text(); if (/^\s*(event|data|id):/.test(t)) t = t.split('\n').filter(x => x.startsWith('data:')).pop().slice(5);
     const j = JSON.parse(t); if (j.error) throw new Error(j.error.message); const c = ((j.result || {}).content || [])[0] || {}; if (j.result.isError) throw new Error(String(c.text).slice(0, 160)); return ler(c.text || '');
@@ -36,11 +36,11 @@ const CAMPOS = ['data.summary.average_stats.{play,win_rate,pick_rate,ban_rate,ti
 const nomes = c => { const s = c.nomeEn.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&.*$/, '').trim(), u = x => x.replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, ''); return [...new Set([u(s.replace(/['.]/g, '')), u(s), c.chave.toUpperCase(), c.chave.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()])]; };
 const um = o => Array.isArray(o) ? o[0] : o, par = o => { o = um(o); return o && o.ids && o.ids.length ? { ids: o.ids, n: o.play || 0, v: o.win || 0 } : null; };
 const lista = a => (a || []).filter(o => o && o.ids && o.ids[0]).map(o => ({ id: o.ids[0], n: o.play || 0, v: o.win || 0 }));
-function arrumar(d, lane) {
+function arrumar(d, lane, rota) { // rota: 'ARAM', quando não há rotas
   const ps = (d.summary && d.summary.positions) || [], pos = ps.find(p => String(p.name).toLowerCase() === lane), s = (pos && pos.stats) || (d.summary && d.summary.average_stats) || {}, r = um(d.runes), sk = um(d.skills), mx = par(d.skill_masteries);
   const duelo = a => (a || []).filter(c => c && c.play >= 30).map(c => ({ id: c.champion_id, n: c.play, v: c.win })).slice(0, 5);
   const runas = r && r.primary_rune_ids ? [...r.primary_rune_ids, ...(r.secondary_rune_ids || []), ...(r.stat_mod_ids || [])] : [];
-  return { rota: DE[lane], jogos: s.play || 0, wr: s.win_rate ?? null, pr: s.pick_rate ?? null, br: s.ban_rate ?? null, tier: (s.tier_data || s).tier ?? null,
+  return { rota: rota || DE[lane], jogos: s.play || 0, wr: s.win_rate ?? null, pr: s.pick_rate ?? null, br: s.ban_rate ?? null, tier: (s.tier_data || s).tier ?? null,
     rotas: ps.map(p => ({ rota: DE[String(p.name).toLowerCase()], parte: (p.stats || {}).role_rate || 0 })).filter(p => p.rota).sort((a, b) => b.parte - a.parte),
     core: par(d.core_items), botas: par(d.boots), inicio: par(d.starter_items), feiticos: par(d.summoner_spells), depois: [lista(d.fourth_items), lista(d.fifth_items), lista(d.sixth_items)],
     runas: runas.length === 9 ? { estilo: r.primary_page_id, segundo: r.secondary_page_id, runas, n: r.play || 0, v: r.win || 0 } : null,
@@ -55,12 +55,12 @@ class Builds {
     return this.voo[k] ||= f().then(d => this.por(k, d, patch)).catch(e => { const v = this.tem(k, patch, true); if (v) return { ...v, antigo: true }; throw e; }).finally(() => delete this.voo[k]);
   }
   chave(c, rota, elo) { return [c.id, rota, elo].join(); }
-  guardado(c, rota, elo, patch) { return this.tem(this.chave(c, rota, elo), patch); }
+  guardado(c, rota, elo, patch) { if (rota === 'ARAM') elo = 'all'; return this.tem(this.chave(c, rota, elo), patch); }
   campeao(c, rota, elo, patch) {
-    if (!ELOS.includes(elo)) elo = 'emerald_plus';
+    const aram = rota === 'ARAM'; if (aram) elo = 'all'; else if (!ELOS.includes(elo)) elo = 'emerald_plus';
     return this.buscar(this.chave(c, rota, elo), patch, async () => {
       let erro; const certo = this.c.nomes && this.c.nomes.d && this.c.nomes.d[c.id];
-      for (const nome of certo ? [certo] : nomes(c)) try { const r = await chamar('lol_get_champion_analysis', { champion: nome, position: LANE[rota], game_mode: 'ranked', tier: elo, desired_output_fields: CAMPOS }), d = arrumar(r.data || {}, LANE[rota]); if (!d.jogos && !d.runas) throw new Error('sem dados'); this.por('nomes', { ...((this.c.nomes || {}).d || {}), [c.id]: nome }, 'x'); this.c.nomes.q = 9e15; return d; } catch (e) { erro = e; if (e.rede || e.name === 'TimeoutError' || e instanceof TypeError) break; }
+      for (const nome of certo ? [certo] : nomes(c)) try { const r = await chamar('lol_get_champion_analysis', aram ? { champion: nome, position: 'mid', game_mode: 'aram', desired_output_fields: CAMPOS.filter(x => !x.includes('counters')) } : { champion: nome, position: LANE[rota], game_mode: 'ranked', tier: elo, desired_output_fields: CAMPOS }), d = arrumar(r.data || {}, LANE[rota], aram && 'ARAM'); if (!d.jogos && !d.runas) throw new Error('sem dados'); this.por('nomes', { ...((this.c.nomes || {}).d || {}), [c.id]: nome }, 'x'); this.c.nomes.q = 9e15; return d; } catch (e) { erro = e; if (e.rede || e.name === 'TimeoutError' || e instanceof TypeError) break; }
       throw erro;
     });
   }
