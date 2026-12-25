@@ -33,7 +33,7 @@ class LCU {
   procurar(manual) {
     for (const p of pastas(manual)) try {
       const [, , porta, chave] = fs.readFileSync(path.join(p, 'lockfile'), 'utf8').trim().split(':');
-      if (porta && chave) { this.sessao = { porta: +porta, chave }; return true; }
+      if (porta && chave) { this.sessao = { porta: +porta, chave }; this.pasta = p; return true; }
     } catch {}
     this.sessao = null; return false;
   }

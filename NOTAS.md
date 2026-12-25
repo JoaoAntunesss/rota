@@ -1,9 +1,5 @@
 Protótipo para testes.
 
-- Sobreposição leve: uma janela pequena, sem cliques nem teclas, e a janela principal fecha durante o jogo.
-- Três conjuntos (Mínimo, Equilibrado, Completo), quatro cantos, tamanho, opacidade, atalhos e monitor à escolha.
-- Tracker: sessão, LP por ranked, campeões, rotas, aliados e adversários.
-- Builds e runas com dados do OP.GG.
-- Atualiza-se sozinha, com barra de transferência dentro da app.
-
-O Windows pode avisar que não conhece a app, porque o instalador ainda não está assinado.
+- Funciona com o jogo em ecrã inteiro, e avisa se o Windows tiver a opção necessária desligada.
+- Teclas durante o jogo: minimizar, esconder, quadro dos dez jogadores, mudar de canto e abrir a Rota. Todas se podem trocar.
+- Modo minimizado, numa linha só.

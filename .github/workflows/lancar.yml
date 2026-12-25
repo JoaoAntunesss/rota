@@ -24,6 +24,11 @@ jobs:
           & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /INPUTCHARSET UTF8 "/DS=\" "/DVERSAO=$v" "/DRAIZ=$pwd" "/DSAIDA=$pwd\dist\Rota-Instalar.exe" build\rota.nsi
           if ($LASTEXITCODE) { exit 1 }
           "V=$v" >> $env:GITHUB_ENV
+      - name: Jogo fingido em ecrã inteiro
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /EHsc teste\jogo.cpp /Fe:jogo.exe /link d3d11.lib dxgi.lib user32.lib
       - name: Testar num Windows
         run: npm i --no-save playwright && node teste/windows.js
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }

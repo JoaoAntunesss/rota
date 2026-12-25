@@ -1,12 +1,14 @@
 const sinal = x => (x > 0 ? '+' : x < 0 ? '−' : '') + mil(Math.abs(x)), cls = x => x > 0 ? 'g' : x < 0 ? 'p' : '';
 function hud(v, c) {
+  const dica = v.t < 75 ? `<div class="bl dica"><b>${tecla(c.atalhos.mini)}</b> ${c.mini ? 'aumenta' : 'minimiza'}<br><b>${tecla(c.atalhos.hud)}</b> esconde<br><b>${tecla(c.atalhos.painel)}</b> dez jogadores</div>` : '';
+  if (c.mini) { const o = v.objetivos.find(x => x.falta) || v.objetivos[0]; return `<div class="bl mini">${o ? `<span>${o.nome} <b class="mono ${o.falta <= 60 ? 'ja' : ''}">${o.falta ? rel(o.falta) : 'No mapa'}</b></span>` : ''}<span class="s">CS <b class="n">${num(v.eu.csm)}</b></span>${v.prox ? `<span class="pi">${iImg(v.prox.id, '')}<b class="n">${v.prox.falta || 'Já'}</b></span>` : ''}</div>` + dica; }
   const e = v.eu, b = c.blocos, alvo = v.mediaCs, mostra = v.objetivos.slice(0, 4);
   return [b.eu && `<div class="bl"><div class="ln"><span class="gd n">${e.k} / ${e.d} / ${e.a}</span><span class="s n">${e.part}% dos abates</span></div><div class="ln"><span class="s">CS por minuto</span><b class="n ${alvo ? cls(Math.round((e.csm - alvo) * 5)) : ''}">${num(e.csm)}</b></div>${alvo ? `<div class="ln"><span class="s">A tua média</span><span class="n">${num(alvo)}</span></div>` : ''}<div class="ln"><span class="s">Visão</span><b class="n">${e.visao}</b></div></div>`,
   b.objetivos && mostra.length && `<div class="bl"><h3>Objetivos</h3>${mostra.map(o => `<div class="ln"><span>${o.nome}</span><b class="mono ${o.falta <= 60 ? 'ja' : ''}">${o.falta ? rel(o.falta) : 'No mapa'}</b></div>`).join('')}</div>`,
   b.item && v.prox && `<div class="bl"><h3>A seguir no teu plano</h3><div class="pi">${iImg(v.prox.id, '')}<div><b>${esc(iNome(v.prox.id))}</b><br><span class="n ${v.prox.falta ? 's' : 'g'}">${v.prox.falta ? `Faltam ${v.prox.falta} de ouro` : 'Já tens ouro'}</span></div></div></div>`,
   b.habilidade && v.habil && `<div class="bl"><h3>Habilidades</h3><div class="ln"><span>${v.habil.max.join(' › ')}</span><span class="s">${v.habil.ordem.slice(0, 6).join(' ')}</span></div></div>`,
   b.sessao && X.tracker && X.tracker.sessao && X.tracker.sessao.recente && (s => `<div class="bl"><div class="ln"><span class="s">Sessão</span><span><b>${s.m.vitorias} V ${s.m.n - s.m.vitorias} D</b>${s.lp !== null ? ` <b class="${cls(s.lp)}">${s.lp > 0 ? '+' : ''}${s.lp} LP</b>` : ''}</span></div></div>`)(X.tracker.sessao),
-  b.equipas && `<div class="bl"><h3>Valor em itens das equipas</h3><span class="gd n ${cls(v.difItens)}">${sinal(v.difItens)}</span><div class="eqs"><i style="width:${Math.min(92, Math.max(8, 50 + v.difItens / 200))}%"></i></div></div>`].filter(Boolean).join('');
+  b.equipas && `<div class="bl"><h3>Valor em itens das equipas</h3><span class="gd n ${cls(v.difItens)}">${sinal(v.difItens)}</span><div class="eqs"><i style="width:${Math.min(92, Math.max(8, 50 + v.difItens / 200))}%"></i></div></div>`, dica].filter(Boolean).join('');
 }
 function lado(p, inv, v) {
   const o = X.olheiro[p.id] || {}, r = o.rank, et = (o.etiquetas || [])[0];
