@@ -1,0 +1,40 @@
+{
+ "name": "rota",
+ "version": "0.4.0",
+ "description": "Companheiro de League of Legends da AW",
+ "main": "main.js",
+ "keywords": [],
+ "author": "AW",
+ "license": "UNLICENSED",
+ "devDependencies": {
+  "electron": "^45.8.2",
+  "electron-builder": "^26.18.0"
+ },
+ "productName": "Rota",
+ "build": {
+  "appId": "pt.awdigital.rota",
+  "productName": "Rota",
+  "files": [
+   "main.js",
+   "preload.js",
+   "src/**",
+   "ui/**",
+   "dados/**",
+   "build/icon.*",
+   "package.json"
+  ],
+  "electronLanguages": [
+   "pt-PT",
+   "en-US"
+  ],
+  "compression": "maximum",
+  "win": {
+   "target": [
+    "dir"
+   ],
+   "icon": "build/icon.ico"
+  },
+  "publish": null
+ },
+ "private": true
+}

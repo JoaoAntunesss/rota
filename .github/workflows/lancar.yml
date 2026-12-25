@@ -1,0 +1,38 @@
+name: Lançar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: lancar
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx electron-builder --win dir --x64 --publish never
+      - name: Instalador
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /INPUTCHARSET UTF8 "/DS=\" "/DVERSAO=$v" "/DRAIZ=$pwd" "/DSAIDA=$pwd\dist\Rota-Instalar.exe" build\rota.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          "V=$v" >> $env:GITHUB_ENV
+      - name: Testar num Windows
+        run: npm i --no-save playwright && node teste/windows.js
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: prova, path: prova }
+      - name: Publicar a versão, se ainda não existir
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view "v$V" >/dev/null 2>&1 && echo "A v$V já existe." && exit 0
+          gh release create "v$V" dist/Rota-Instalar.exe --target "$GITHUB_SHA" --title "Rota $V" --notes-file NOTAS.md

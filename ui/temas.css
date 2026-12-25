@@ -1,0 +1,14 @@
+@font-face{font-family:S;src:url(fonts/schibsted-grotesk-latin-wght-normal.woff2);font-weight:400 900}
+@font-face{font-family:M;src:url(fonts/geist-mono-latin-500-normal.woff2)}
+:root{--fundo:#0c0f17;--cena:none;--veu:linear-gradient(#0c0f17,#0c0f17);--painel:#141926;--painel2:#1c2334;--linha:#ffffff14;--texto:#eef1f8;--suave:#9aa5bd;--cor:#5f7cff;--sobre:#fff;--ganhou:#46c99a;--perdeu:#f0716b;--aviso:#f0b35a;--barra:#0c0f17cc}
+[data-tema=aw]{--veu:radial-gradient(900px 520px at 88% -8%,#2f4be055,transparent 70%),linear-gradient(#0c0f17,#0c0f17)}
+[data-tema=mar]{--fundo:#0a2430;--cena:url(img/mar.svg);--veu:linear-gradient(90deg,#0a2430f2 12%,#0a2430b8 48%,#0a243026 80%),linear-gradient(transparent 30%,#0a2430d9 70%);--painel:#0f303eeb;--painel2:#174453;--linha:#ffe9c71f;--texto:#fdf5e6;--suave:#b3c8c9;--cor:#e8674f;--sobre:#1d0905;--ganhou:#69d0a8;--perdeu:#ff9a86;--barra:#0a2430d9}
+[data-tema=ninja]{--fundo:#091015;--cena:url(img/ninja.svg);--veu:linear-gradient(90deg,#091015f0 10%,#091015a6 50%,#09101526 82%),linear-gradient(transparent 34%,#091015d9 72%);--painel:#101d21ed;--painel2:#1a2e31;--linha:#e9dfb41c;--texto:#f1f1e4;--suave:#a0b3aa;--cor:#e9d48b;--sobre:#1a1707;--ganhou:#7fce93;--perdeu:#ec8168;--barra:#091015d9}
+[data-tema=tinta]{--fundo:#f1ece1;--cena:url(img/tinta.svg);--veu:linear-gradient(90deg,#f1ece1ee 8%,#f1ece199 46%,#f1ece11a 78%),linear-gradient(transparent 40%,#f1ece1cc 78%);--painel:#fbf8f1f2;--painel2:#ece5d6;--linha:#1b1d2226;--texto:#1b1d22;--suave:#5c5a56;--cor:#b92c1a;--sobre:#fff;--ganhou:#1f7550;--perdeu:#b3271a;--aviso:#8a5a00;--barra:#f1ece1e0}
+[data-tema=neon]{--fundo:#0b0819;--cena:url(img/neon.svg);--veu:linear-gradient(90deg,#0b0819f0 10%,#0b0819a6 48%,#0b08191a 80%),linear-gradient(transparent 36%,#0b0819d9 74%);--painel:#15102bee;--painel2:#221a42;--linha:#c9a8ff24;--texto:#f5f0ff;--suave:#b0a4d2;--cor:#ff5fb2;--sobre:#25061a;--ganhou:#4fe3d0;--perdeu:#ff7d8e;--barra:#0b0819d9}
+[data-tema=torneio]{--fundo:#3a0a12;--cena:url(img/torneio.svg);--veu:linear-gradient(90deg,#3a0a12ee 10%,#3a0a12a6 48%,#3a0a121a 78%),linear-gradient(transparent 36%,#3a0a12d9 76%);--painel:#4a0f18f0;--painel2:#651a22;--linha:#ffd98a29;--texto:#fff6e2;--suave:#e6bda8;--cor:#ffc53a;--sobre:#3a0a12;--ganhou:#9fe07a;--perdeu:#ffa08a;--barra:#3a0a12d9}
+[data-tema=meu]{--cena:var(--minha);--veu:linear-gradient(90deg,#0c0f17e6 10%,#0c0f1799 50%,#0c0f1733 84%),linear-gradient(transparent 36%,#0c0f17cc 76%);--painel:#121722ec}
+*{box-sizing:border-box;margin:0}
+body{font-family:S,system-ui,sans-serif;color:var(--texto);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+.mono{font-family:M,monospace}
+img{display:block}

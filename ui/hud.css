@@ -1,0 +1,15 @@
+html,body{height:100%;background:transparent;overflow:hidden}
+#hud{width:240px;padding:2px;display:grid;gap:7px}
+.bl{background:var(--painel);border:1px solid var(--linha);border-radius:11px;padding:10px 12px}
+.bl h3{font-size:12px;font-weight:650;color:var(--suave);margin-bottom:6px}
+.ln{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 0}.ln b{font-size:15px;font-weight:700}
+.g{color:var(--ganhou)}.p{color:var(--perdeu)}.ja{color:var(--cor)}.s{color:var(--suave)}
+.gd{white-space:nowrap;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.pi{display:flex;gap:10px;align-items:center}.pi img{width:38px;height:38px;border-radius:8px}
+.eqs{height:7px;border-radius:4px;background:var(--perdeu);overflow:hidden;margin-top:8px}.eqs i{display:block;height:100%;background:var(--ganhou)}
+#painel{position:fixed;inset:0;display:grid;place-items:center;background:#0008}#painel[hidden]{display:none}
+.pn{width:min(1240px,94vw);max-height:92vh;overflow:hidden;border-radius:18px;border:1px solid var(--linha);background:var(--veu),var(--cena) right center/cover,var(--fundo);padding:22px 26px}
+.pn header{display:flex;align-items:center;gap:22px;margin-bottom:14px}.pn h1{font-size:24px;font-weight:800;letter-spacing:-.03em}.obj{display:flex;gap:8px;margin-left:auto}.obj span{background:var(--painel);border:1px solid var(--linha);border-radius:9px;padding:6px 11px;font-weight:600}.obj b{margin-left:7px}
+.dl{display:grid;grid-template-columns:1fr 96px 1fr;background:var(--painel);border:1px solid var(--linha);border-radius:11px;margin-top:7px;align-items:center;min-height:74px}.dl .j{display:grid;grid-template-columns:44px 1fr auto;gap:11px;align-items:center;padding:9px 13px}.dl .j.i{grid-template-columns:auto 1fr 44px;text-align:right}.dl .cp{width:44px;height:44px;border-radius:10px}.dl .mm .s{font-size:12.5px}.dl .its{display:flex;gap:3px;margin-top:4px}.dl .i .its{justify-content:flex-end}.dl .it{width:21px;height:21px;border-radius:4px}.dl .meio{text-align:center;font-weight:700;font-size:16px}.dl .meio span{display:block;font-size:12px;font-weight:500}
+.dl.eu{border-color:var(--cor)}.et{font-size:11.5px;font-weight:650;color:var(--suave)}.et.g{color:var(--ganhou)}.et.p{color:var(--perdeu)}
+.pn footer{display:flex;gap:26px;margin-top:14px;align-items:center}.pn footer .pi img{width:32px;height:32px}
