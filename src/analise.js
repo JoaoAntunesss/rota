@@ -58,21 +58,29 @@ function builds(l, itens) {
 }
 
 // ---- partida a decorrer ----
-// Tempos confirmados para a temporada de 2026 (segundos).
+// Tempos da temporada de 2026 (segundos). No Swiftplay não há larvas nem Arauto, e o Barão e o Ancião vêm mais cedo.
 const OBJ = [
   { id: 'dragao', nome: 'Dragão', ev: 'DragonKill', nasce: 300, volta: 300 },
   { id: 'larvas', nome: 'Larvas', ev: 'HordeKill', nasce: 480, some: 885, total: 3 },
   { id: 'arauto', nome: 'Arauto', ev: 'HeraldKill', nasce: 900, some: 1185, total: 1 },
   { id: 'barao', nome: 'Barão', ev: 'BaronKill', nasce: 1200, volta: 360 }];
-function objetivos(t, evs, equipaDe) {
-  const l = [];
+const INICIO = [['onda', 'Tropas', 30], ['selva', 'Selva', 55], ['selva', 'Krugs e Gromp', 67], ['caranguejo', 'Caranguejo', 175]]; // primeira vez que nascem
+const RIFT = ['CLASSIC', 'PRACTICETOOL', 'SWIFTPLAY'];
+function dragoes(evs, equipaDe) { const q = {}; for (const e of evs) if (e.EventName === 'DragonKill' && e.DragonType !== 'Elder') { const k = equipaDe(e.KillerName); if (k) q[k] = (q[k] || 0) + 1; } return q; }
+function objetivos(t, evs, equipaDe, modo = 'CLASSIC') {
+  const l = [], rapido = modo === 'SWIFTPLAY', alma = Object.values(dragoes(evs, equipaDe)).some(n => n >= (rapido ? 2 : 4));
   for (const o of OBJ) {
-    const m = evs.filter(e => e.EventName === o.ev), u = m[m.length - 1]; let volta = o.volta;
-    if (o.id === 'dragao') { const q = {}; for (const e of m) if (e.DragonType !== 'Elder') { const k = equipaDe(e.KillerName); if (k) q[k] = (q[k] || 0) + 1; } if (Object.values(q).some(n => n >= 4)) volta = 360; }
+    const m = evs.filter(e => e.EventName === o.ev), u = m[m.length - 1]; if (rapido && ['larvas', 'arauto'].includes(o.id)) continue;
     if (o.total && m.length >= o.total || o.some && t >= o.some) continue;
-    const em = u && volta ? u.EventTime + volta : o.nasce;
-    l.push({ id: o.id, nome: o.id === 'dragao' && volta === 360 ? 'Dragão Ancião' : o.nome, falta: Math.max(0, em - t) });
+    let { nasce, volta, nome, id } = o; if (rapido && o.id === 'barao') nasce = 720;
+    if (o.id === 'dragao') {
+      const an = m.some(e => e.DragonType === 'Elder'); if (rapido ? t >= 900 || m.length >= 2 || an : alma || an) { nome = 'Dragão Ancião'; id = 'anciao'; volta = 360; }
+      if (rapido && id === 'anciao') { const e = m.filter(e => e.DragonType === 'Elder').pop(); l.push({ id, nome, falta: Math.max(0, (e ? e.EventTime + 360 : 900) - t) }); continue; }
+    }
+    const em = u && volta ? u.EventTime + volta : nasce;
+    l.push({ id, nome, falta: Math.max(0, em - t) });
   }
+  if (!rapido) { const p = INICIO.find(x => x[2] > t); if (p) l.push({ id: p[0], nome: p[1], falta: p[2] - t, inicio: true }); }
   for (const e of evs) if (e.EventName === 'InhibKilled') { const f = e.EventTime + 300 - t; if (f > 0) l.push({ id: 'inibidor', nome: 'Inibidor ' + (/T1|Order/i.test(e.InhibKilled || '') ? 'azul' : 'vermelho'), falta: f }); }
   return l.sort((a, b) => a.falta - b.falta);
 }
@@ -89,11 +97,12 @@ function aoVivo(v, dados, plano) {
   let prox = null;
   for (const i of plano || []) if (!eu.itens.includes(i) && dados.itens[i]) { // desconta componentes que já tem
     const tem = [...eu.itens]; const desc = x => { let s = 0; for (const c of (dados.itens[x] || {}).de || []) { const k = tem.indexOf(c); if (k >= 0) { tem.splice(k, 1); s += dados.itens[c].ouro; } else s += desc(c); } return s; };
-    prox = { id: i, falta: Math.max(0, dados.itens[i].ouro - desc(i) - ouro) }; break;
+    const custa = dados.itens[i].ouro - desc(i); prox = { id: i, falta: Math.max(0, custa - ouro), parte: Math.min(1, ouro / Math.max(1, custa)) }; break;
   }
-  const sr = v.gameData.mapNumber === 11 && v.gameData.gameMode === 'CLASSIC';
+  const sr = v.gameData.mapNumber === 11 && RIFT.includes(v.gameData.gameMode), evs = (v.events && v.events.Events) || [], dr = dragoes(evs, nomeEq);
+  const rival = eu.rota && js.find(p => p.equipa !== eu.equipa && p.rota === eu.rota);
   const ab = v.activePlayer.abilities || {}, sk = Object.fromEntries(['Q', 'W', 'E', 'R'].map(k => [k, (ab[k] || {}).abilityLevel || 0]));
-  return { t, modo: v.gameData.gameMode, sr, sk, eu: { ...eu, ouro, csm: eu.cs / Math.max(1, t / 60), part: kE ? Math.round((eu.k + eu.a) / kE * 100) : 0 }, jogadores: js, difItens: soma(eu.equipa, p => p.valor) - soma(outro, p => p.valor), abates: [kE, soma(outro, p => p.k)], objetivos: sr ? objetivos(t, (v.events && v.events.Events) || [], nomeEq) : [], prox };
+  return { t, modo: v.gameData.gameMode, sr, sk, eu: { ...eu, ouro, csm: eu.cs / Math.max(1, t / 60), part: kE ? Math.round((eu.k + eu.a) / kE * 100) : 0 }, jogadores: js, difItens: soma(eu.equipa, p => p.valor) - soma(outro, p => p.valor), abates: [kE, soma(outro, p => p.k)], dragoes: sr ? [dr[eu.equipa] || 0, dr[outro] || 0] : null, rival: rival ? { campeao: rival.campeao, dif: eu.valor - rival.valor, cs: eu.cs - rival.cs } : null, objetivos: sr ? objetivos(t, evs, nomeEq, v.gameData.gameMode) : [], prox };
 }
 // Só a ordem fixa da build: a Riot não deixa que uma app decida pela pessoa durante o jogo.
 function habilidade(h) {

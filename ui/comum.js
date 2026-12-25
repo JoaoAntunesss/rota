@@ -15,8 +15,14 @@ const pm = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 // Sem rede não ficam ícones partidos: fica só o quadrado do fundo.
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && !t.src.startsWith('data:')) t.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }, true);
 const tecla = a => a.replace('Control', 'Ctrl').split('+').join(' ');
+const FRAG = { 5008: ['Força adaptativa', 'AdaptiveForce'], 5005: ['Velocidade de ataque', 'AttackSpeed'], 5007: ['Aceleração de habilidades', 'CDRScaling'], 5010: ['Velocidade de movimento', 'MovementSpeed'], 5001: ['Vida que cresce com o nível', 'HealthScaling'], 5011: ['Vida', 'HealthPlus'], 5013: ['Tenacidade', 'Tenacity'] }, FRAGS = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]];
+const rIcone = id => { const x = runaDe(id), f = FRAG[id]; return x ? [x.nome, D.runasCdn + x.img] : f ? [f[0], `${D.runasCdn}perk-images/StatMods/StatMods${f[1]}Icon.png`] : ['', '']; };
+const rImg = (id, k = '') => { const [n, u] = rIcone(id); return `<img class="${k}" src="${u}" alt="${esc(n)}" title="${esc(n)}">`; };
+const eImg = (id, k = '') => { const s = D.estilos.find(x => x.id === id); return s ? `<img class="${k}" src="${D.runasCdn}${s.img}" alt="${esc(s.nome)}" title="${esc(s.nome)}">` : ''; };
+const fImg = (id, k = 'ft') => D.feiticos[id] ? `<img class="${k}" src="${D.cdn}spell/${D.feiticos[id].img}.png" alt="${esc(D.feiticos[id].nome)}" title="${esc(D.feiticos[id].nome)}">` : '';
+const arte = id => { const c = camp(id); return c.chave ? `url("${D.runasCdn}champion/splash/${c.chave}_0.jpg")` : 'none'; };
 function tema(cfg) {
-  const r = document.documentElement; r.dataset.tema = cfg.tema === 'meu' && !cfg.imagem ? 'aw' : cfg.tema;
-  r.style.setProperty('--minha', cfg.imagem ? `url("${cfg.imagem}")` : 'none');
-  if (cfg.cor) { const h = cfg.cor, l = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); r.style.setProperty('--cor', h); r.style.setProperty('--sobre', l[0] * .3 + l[1] * .59 + l[2] * .11 > 140 ? '#14161c' : '#fff'); } else { r.style.removeProperty('--cor'); r.style.removeProperty('--sobre'); }
+  const r = document.documentElement, meu = /^meu:/.test(cfg.tema) && (cfg.meus || []).find(t => 'meu:' + t.id === cfg.tema); r.dataset.tema = meu && cfg.imagem ? 'meu' : /^meu/.test(cfg.tema) ? 'aw' : cfg.tema;
+  r.style.setProperty('--minha', cfg.imagem ? `url("${cfg.imagem}")` : 'none'); const cor = cfg.cor || (meu && meu.cor);
+  if (cor) { const l = [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)); r.style.setProperty('--cor', cor); r.style.setProperty('--sobre', l[0] * .3 + l[1] * .59 + l[2] * .11 > 140 ? '#14161c' : '#fff'); } else { r.style.removeProperty('--cor'); r.style.removeProperty('--sobre'); }
 }

@@ -1,0 +1,77 @@
+// Runas, builds da pessoa e editor. A mesma árvore serve para ver e para editar.
+const TIPO = { minha: 'Tua build', opgg: 'OP.GG', eu: 'Dos teus jogos', riot: 'Sugestão da Riot', vista: 'Vista nos teus jogos', base: 'Base por classe' };
+const ESTILO = { agressivo: 'Agressivo', distancia: 'À distância', longas: 'Lutas longas', seguro: 'Seguro', escalar: 'Para escalar' };
+const ESCOLHA = [['usada', 'A mais jogada'], ['ganha', 'A que ganha mais'], ['minhas', 'A que uso mais'], ...Object.entries(ESTILO)];
+const RTS = { ...ROTAS, ARAM: 'ARAM' }, sinalR = r => (runaDe(r.runas[0]) || { nome: 'Runas' }).nome;
+const nomeOp = o => o.tipo === 'minha' ? o.nome : sinalR(o.runa);
+const subOp = o => o.tipo === 'opgg' ? ELO[o.elos[0]] + (o.elos.length > 1 ? `, igual em ${o.elos.slice(1).map(e => ({ emerald_plus: 'Esmeralda+', master_plus: 'Mestre+' }[e])).join(' e ')}` : '') : TIPO[o.tipo];
+function arvore(r, ed) { // ed: 'a' torna cada runa um botão
+  const a = D.estilos.find(s => s.id === r.estilo), b = D.estilos.find(s => s.id === r.segundo), bt = (id, on, dt, k = '') => ed ? `<button class="rn ${k}" aria-pressed="${on}" ${dt}>${rImg(id)}</button>` : `<span class="rn ${k}" data-on="${on}">${rImg(id)}</span>`;
+  const est = (sel, dt, fora) => ed ? `<div class="ests">${D.estilos.filter(s => s.id !== fora).map(s => `<button class="rn e" aria-pressed="${s.id === sel}" ${dt}="${s.id}">${eImg(s.id)}</button>`).join('')}</div>` : `<div class="ests"><span class="rn e" data-on="true">${eImg(sel)}</span><b>${esc((D.estilos.find(s => s.id === sel) || {}).nome || '')}</b></div>`;
+  return `<div class="arv"><div>${est(r.estilo, 'data-ea')}${a ? a.filas.map((f, i) => `<div class="fila">${f.map(x => bt(x.id, r.runas[i] === x.id, `data-ra="${i},${x.id}"`, i ? '' : 'k')).join('')}</div>`).join('') : ''}</div>
+  <div>${est(r.segundo, 'data-eb', ed && r.estilo)}${b ? b.filas.slice(1).map((f, i) => `<div class="fila">${f.map(x => bt(x.id, r.runas.slice(4, 6).includes(x.id), `data-rb="${i + 1},${x.id}"`)).join('')}</div>`).join('') : ''}<div class="frs">${FRAGS.map((f, i) => `<div class="fila">${f.map(x => bt(x, r.runas[6 + i] === x, `data-rf="${i},${x}"`, 'f')).join('')}</div>`).join('')}</div></div></div>`;
+}
+const opcaoAtual = () => G && (G.opcoes.find(o => o.k === opSel) || G.opcoes.find(o => o.k === (X.selecao && X.selecao.usada)) || G.opcoes.find(o => o.k === G.melhor) || G.opcoes[0]);
+const cartao = (o, on, usada) => `<button class="opc" data-op="${esc(o.k)}" aria-pressed="${on}"><span class="ks">${rImg(o.runa.runas[0])}${eImg(o.runa.segundo, 'sg2')}</span><span class="tx"><b>${esc(nomeOp(o))}</b><span class="s">${esc(subOp(o))}</span></span><span class="fs">${o.feiticos.map(f => fImg(f)).join('')}</span><span class="es">${o.estilos.map(e => `<i>${ESTILO[e]}</i>`).join('')}</span><span class="wr">${o.n ? `<b class="${o.v * 2 >= o.n ? 'g' : 'p'}">${wr(o)}</b><span class="s">${mj(o.n)} jogos</span>` : ''}${usada ? '<em>No jogo</em>' : ''}</span></button>`;
+function corpoBuild() { // opções à esquerda, a escolhida à direita
+  const o = opcaoAtual(), op = G.opgg, it = l => `<div class="itl">${l.map((i, n) => `<div title="${esc(iNome(i))}">${iImg(i)}<span>${esc(iNome(i))}</span></div>`).join('')}</div>`, sel = X.fase === 'ChampSelect', us = X.selecao && X.selecao.id === G.id && X.selecao.usada; if (!o) return '';
+  return `<div class="bld"><section class="ops" aria-label="Opções de runas"><h2>Escolhe a tua</h2>${G.opcoes.map(x => cartao(x, x === o, us === x.k)).join('')}${G.porChegar ? '<p class="s pq esp">A pedir os outros ranks ao OP.GG</p>' : ''}<button class="nova" data-a="criar">Criar uma build para ${esc(camp(G.id).nome)}</button></section>
+  <section class="cx det"><div class="dcab"><div><h2>${esc(nomeOp(o))}</h2><p class="s pq">${esc(subOp(o))}${o.n ? `, ${wr(o)} ganhos em ${mj(o.n)} jogos` : ''}</p></div><button class="bt" data-imp="tudo">${sel ? 'Usar esta' : 'Pôr runas e itens no LoL'}</button><button class="bt b" data-a="${o.tipo === 'minha' ? 'editar' : 'copiar'}">${o.tipo === 'minha' ? 'Editar' : 'Copiar e mudar'}</button></div>
+  ${arvore(o.runa)}<div class="lin"><div><h3>Feitiços</h3><div class="fsg">${o.feiticos.map(f => fImg(f)).join('')}${sel ? '' : '<span class="s pq">Vão para o jogo na seleção de campeões.</span>'}</div></div>${o.max.length ? `<div><h3>Sobe primeiro</h3><div class="hbs">${o.max.map(k => `<kbd>${k}</kbd>`).join('<i></i>')}</div></div>` : ''}</div>
+  <div class="itb"><div><h3>Início</h3>${it(o.inicio)}</div><div><h3>Por esta ordem</h3>${it(o.plano)}</div><div class="w"><h3>Conforme o jogo</h3>${it(o.extra)}</div></div>
+  ${op && op.core && op.core.n < 300 && o.tipo === 'opgg' ? `<p class="s pq">Esta ordem de itens foi vista em poucos jogos (${op.core.n}).</p>` : ''}</section></div>
+  ${o.ordem.length ? `<div class="cx" style="margin-top:14px"><h2>Habilidades por nível</h2><div class="hab">${['Q', 'W', 'E', 'R'].map(k => `<b>${k}</b>${Array.from({ length: 15 }, (_, i) => `<i class="${o.ordem[i] === k ? 'on' : ''}">${o.ordem[i] === k ? i + 1 : ''}</i>`).join('')}`).join('')}</div></div>` : ''}
+  ${op && (op.fortes.length || op.fracos.length) ? `<div class="gr dd" style="margin-top:14px">${[['Costuma ganhar contra', op.fortes], ['Costuma perder contra', op.fracos]].map(([t, l]) => `<div class="cx"><h2>${t}</h2>${l.map(x => `<button class="cc" data-c="${x.id}">${cImg(x.id, 'm')}<b>${esc(camp(x.id).nome)}</b><span class="s pq">${wr(x)} em ${mj(x.n)}</span></button>`).join('') || '<p class="s">Sem jogos suficientes.</p>'}</div>`).join('')}</div>` : ''}`;
+}
+const fonte = () => G.opgg ? `Dados do ${OP}, ${G.rota === 'ARAM' ? 'jogos de ARAM' : ELO[G.elo] || ''}, patch ${esc(D.versao.split('.').slice(0, 2).join('.'))}.${G.opgg.antigo ? ' Sem ligação agora, estes são os últimos guardados.' : ''}` : G.semNada ? 'A pedir os dados ao OP.GG.' : 'Não consegui falar com o OP.GG. Mostro o que há neste PC.';
+const rotasBt = () => `<div class="seg" role="group" aria-label="Rota do campeão">${Object.entries(RTS).map(([k, n]) => `<button data-rota="${k}" aria-pressed="${G.rota === k}">${n}</button>`).join('')}</div>`;
+
+// ---- as minhas builds ----
+let ED = null, pick = null, pq = '';
+const vazia = (id = 0, rota = '') => { const s = D.estilos[0]; return { campeao: id, rota, nome: '', runa: { estilo: s.id, segundo: 0, runas: [0, 0, 0, 0, 0, 0, 5008, 5008, 5011] }, feiticos: [], itens: { inicio: [], plano: [], extra: [] }, sempre: true }; };
+const deOpcao = (o, id, rota) => ({ campeao: id, rota, nome: (o.tipo === 'minha' ? o.nome : `${camp(id).nome} ${sinalR(o.runa)}`).slice(0, 32), runa: { ...o.runa, runas: [...o.runa.runas] }, feiticos: [...o.feiticos], itens: { inicio: [...o.inicio], plano: [...o.plano], extra: [...o.extra] }, sempre: true });
+function editar(b) { ED = structuredClone(b); pick = b.campeao ? null : 'campeao'; pq = ''; ir('builds'); }
+const falta = b => !b.campeao ? 'Escolhe o campeão.' : b.runa.runas.slice(0, 4).some(x => !x) ? 'Faltam runas na árvore principal.' : !b.runa.segundo || !b.runa.runas[4] || !b.runa.runas[5] ? 'Escolhe duas runas da árvore secundária.' : b.feiticos.length < 2 ? 'Escolhe dois feitiços.' : '';
+const BL = { inicio: 'Início', plano: 'Principais, por ordem', extra: 'Conforme o jogo' }, FT = [4, 14, 12, 7, 11, 6, 21, 3, 1, 32];
+function escolhedor() {
+  const q = pq.toLowerCase(), c = pick === 'campeao', l = c ? D.campeoes.filter(x => x.nome.toLowerCase().includes(q)) : Object.entries(D.itens).filter(([, i]) => i.loja && i.nome.toLowerCase().includes(q)).sort((a, b) => b[1].final - a[1].final || b[1].ouro - a[1].ouro).slice(0, 96);
+  return `<div class="pk cx"><div class="dcab"><h2>${c ? 'Que campeão?' : 'Juntar a "' + BL[pick] + '"'}</h2><input class="pesq" id="pq" placeholder="${c ? 'Procurar campeão' : 'Procurar item'}" aria-label="Procurar" value="${esc(pq)}">${c && !ED.campeao ? '' : '<button class="bt b" data-e="fechar">Pronto</button>'}</div><div class="pkl ${c ? '' : 'it3'}">${c ? l.map(x => `<button data-pc="${x.id}">${cImg(x.id)}<span>${esc(x.nome)}</span></button>`).join('') : l.map(([id, i]) => `<button data-pi="${id}" title="${esc(i.nome)}">${iImg(+id)}<span>${esc(i.nome)}</span><em>${i.ouro}</em></button>`).join('')}${l.length ? '' : '<p class="s">Nada com esse nome.</p>'}</div></div>`;
+}
+function editor() {
+  const b = ED, f = falta(b);
+  if (pick === 'campeao') return `<button class="volta" data-e="sair">As tuas builds</button><h1>Nova build</h1><div style="margin-top:16px">${escolhedor()}</div>`;
+  return `<button class="volta" data-e="sair">As tuas builds</button><div class="ecab">${cImg(b.campeao)}<div class="en"><input class="pesq" id="ednome" maxlength="32" placeholder="Nome da build" aria-label="Nome da build" value="${esc(b.nome)}"><button class="lk" data-e="campeao">${esc(camp(b.campeao).nome)}, mudar</button></div><select id="edrota" aria-label="Rota">${[['', 'Qualquer rota'], ...Object.entries(RTS)].map(([k, n]) => `<option value="${k}" ${b.rota === k ? 'selected' : ''}>${n}</option>`).join('')}</select><label class="smp"><input type="checkbox" id="edsempre" ${b.sempre ? 'checked' : ''}>Pôr sempre esta</label><span class="esq"></span><button class="bt" data-e="guardar" ${f ? 'disabled' : ''}>Guardar</button></div>${f ? `<p class="s" style="margin:-6px 0 14px">${f}</p>` : ''}
+  <div class="edg"><div class="cx"><div class="dcab"><h2>Runas</h2><button class="bt b" data-e="cliente">Copiar as do LoL</button></div>${arvore(b.runa, 'a')}</div>
+  <div class="gr"><div class="cx"><h2>Feitiços</h2><div class="fts">${FT.filter(i => D.feiticos[i]).map(i => `<button aria-pressed="${b.feiticos.includes(i)}" data-ef="${i}">${fImg(i)}</button>`).join('')}</div></div>
+  <div class="cx"><h2>Itens</h2>${Object.entries(BL).map(([k, n]) => `<h3>${n}</h3><div class="eil">${b.itens[k].map((i, x) => `<button data-et="${k},${x}" title="Tirar ${esc(iNome(i))}">${iImg(i)}</button>`).join('')}<button class="mais" data-em="${k}" aria-label="Juntar item a ${n}">+</button></div>`).join('')}<p class="s pq" style="margin-top:10px">Clica num item para o tirar.</p></div></div></div>${pick ? `<div style="margin-top:14px">${escolhedor()}</div>` : ''}`;
+}
+function builds() {
+  if (ED) return editor(); const l = X.minhas || [];
+  return `<div class="tcab"><h1>As tuas builds</h1><button class="bt" data-a="nova">Criar build</button><button class="bt b" data-a="colar">Colar código</button></div>${l.length ? `<div class="mbs">${l.map(b => `<article class="mb" style="--arte:${arte(b.campeao).replace(/"/g, "'")}"><div class="mt"><b>${esc(b.nome)}</b><span class="s">${esc(camp(b.campeao).nome)}${b.rota ? ', ' + RTS[b.rota].toLowerCase() : ''}</span></div><div class="mr">${rImg(b.runa.runas[0], 'k')}${eImg(b.runa.segundo)}<u></u>${b.feiticos.map(f => fImg(f)).join('')}<u></u>${b.itens.plano.slice(0, 6).map(i => iImg(i)).join('')}</div><div class="ma">${b.sempre ? '<span class="et g">Automática</span>' : ''}<button data-mb="editar,${b.id}">Editar</button><button data-mb="codigo,${b.id}">Copiar código</button><button data-mb="tirar,${b.id}">Apagar</button></div></article>`).join('')}</div>`
+    : `<div class="vz"><p>Ainda não tens nenhuma. Cria uma de raiz, copia uma das que aparecem em cada campeão, ou cola o código que um amigo te mandou.</p><button class="bt b" data-p="campeoes">Ver campeões</button></div>`}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, R = window.rota, r = ED && ED.runa;
+  if (d.op) { opSel = d.op; desenhar(); if (X.selecao && X.fase === 'ChampSelect' && G.id === X.selecao.id && pag === 'jogo') { b.disabled = true; avisar((await R.importar('tudo', G.id, G.rota, d.op)).msg); } return; }
+  if (d.a === 'nova') return editar(vazia()); if (d.a === 'criar') return editar(vazia(G.id, G.rota)); if (d.a === 'copiar') return editar(deOpcao(opcaoAtual(), G.id, G.rota));
+  if (d.a === 'editar') { const m = X.minhas.find(x => 'm:' + x.id === opcaoAtual().k); return m && editar(m); }
+  if (d.a === 'colar') { const x = await R.lerCodigo(); return x ? editar({ ...x, sempre: false }) : avisar('Não há nenhum código da Rota copiado.'); }
+  if (d.mb) { const [q, id] = d.mb.split(','), m = X.minhas.find(x => x.id === id); if (q === 'editar') return editar(m); if (q === 'codigo') { await R.copiarCodigo(id); return avisar('Código copiado. Cola-o onde quiseres.'); } if (!d.certo) { d.certo = 1; b.textContent = 'Apagar mesmo'; return; } await R.tirarMinha(id); return; }
+  if (d.copiarj) { const p = TK.rel.l[+d.copiarj]; return editar({ campeao: p.campeao, rota: p.rota, nome: `${camp(p.campeao).nome} ${p.eu ? 'meu jogo' : p.nome || ''}`.trim(), runa: p.runas, feiticos: p.feiticos.filter(f => D.feiticos[f]), itens: { inicio: [], plano: p.itens.filter(i => D.itens[i] && D.itens[i].ouro > 0), extra: [] }, sempre: false }); }
+  if (!ED) return;
+  if (d.e === 'sair') { ED = null; pick = null; return ir('builds'); } if (d.e === 'fechar') { pick = null; return desenhar(); } if (d.e === 'campeao') { pick = 'campeao'; pq = ''; return desenhar(true); }
+  if (d.e === 'guardar') { const x = await R.guardarMinha({ ...ED, nome: ED.nome || camp(ED.campeao).nome }); if (!x) return avisar('Não deu para guardar. Confirma as runas.'); ED = null; pick = null; avisar('Build guardada.'); ir('builds'); if (chp === x.campeao) carregarG(chp, rotaSel); return; }
+  if (d.e === 'cliente') { const x = await R.paginaAtual(); if (x.erro) return avisar(x.erro); ED.runa = x.runa; if (!ED.nome) ED.nome = x.nome.slice(0, 32); avisar(`Copiei a página "${x.nome}".`); return desenhar(); }
+  if (d.pc) { ED.campeao = +d.pc; pick = null; return desenhar(true); } if (d.pi) { if (ED.itens[pick].length < 12) ED.itens[pick].push(+d.pi); return desenhar(); }
+  if (d.em) { pick = d.em; pq = ''; desenhar(); const q = $('#pq'); q.scrollIntoView({ block: 'center' }); return q.focus(); } if (d.et) { const [k, i] = d.et.split(','); ED.itens[k].splice(+i, 1); return desenhar(); }
+  if (d.ef) { const i = +d.ef, f = ED.feiticos; ED.feiticos = f.includes(i) ? f.filter(x => x !== i) : [...f, i].slice(-2); return desenhar(); }
+  if (d.ea) { if (+d.ea !== r.estilo) { r.estilo = +d.ea; r.runas.splice(0, 4, 0, 0, 0, 0); if (r.segundo === r.estilo) { r.segundo = 0; r.runas[4] = r.runas[5] = 0; } } return desenhar(); }
+  if (d.eb) { if (+d.eb !== r.segundo) { r.segundo = +d.eb; r.runas[4] = r.runas[5] = 0; } return desenhar(); }
+  if (d.ra) { const [i, id] = d.ra.split(',').map(Number); r.runas[i] = id; return desenhar(); } if (d.rf) { const [i, id] = d.rf.split(',').map(Number); r.runas[6 + i] = id; return desenhar(); }
+  if (d.rb) { // duas runas, de filas diferentes: a nova troca com a da mesma fila, ou com a mais antiga
+    const [i, id] = d.rb.split(',').map(Number), fs = D.estilos.find(s => s.id === r.segundo).filas, l = r.runas.slice(4, 6).filter(Boolean), m = l.find(x => fs[i].some(y => y.id === x));
+    if (l.includes(id)) return; const n = m ? l.map(x => x === m ? id : x) : [...l, id].slice(-2); r.runas[4] = n[0] || 0; r.runas[5] = n[1] || 0; return desenhar();
+  }
+});
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'pq') { pq = t.value; desenhar(); } if (t.id === 'ednome' && ED) ED.nome = t.value; });
+document.addEventListener('change', e => { const t = e.target; if (!ED) return; if (t.id === 'edrota') ED.rota = t.value; if (t.id === 'edsempre') ED.sempre = t.checked; });

@@ -23,7 +23,7 @@ function ler(t) {
 let vez = Promise.resolve(), n = 0;
 function chamar(nome, args) { // um pedido de cada vez
   const f = async () => {
-    const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: nome, arguments: { ...args, client_app: 'Rota/0.7 (awdigital.pt)' } } }) });
+    const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: nome, arguments: { ...args, client_app: 'Rota/0.8 (awdigital.pt)' } } }) });
     if (!r.ok) throw Object.assign(new Error('O OP.GG respondeu ' + r.status), { rede: true });
     let t = await r.text(); if (/^\s*(event|data|id):/.test(t)) t = t.split('\n').filter(x => x.startsWith('data:')).pop().slice(5);
     const j = JSON.parse(t); if (j.error) throw new Error(j.error.message); const c = ((j.result || {}).content || [])[0] || {}; if (j.result.isError) throw new Error(String(c.text).slice(0, 160)); return ler(c.text || '');
