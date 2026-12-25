@@ -36,6 +36,7 @@ jobs:
         if: always()
         with: { name: prova, path: prova }
       - name: Publicar a versão, se ainda não existir
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
