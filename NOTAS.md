@@ -1,7 +1,7 @@
-## AW Runes 0.9.0
+## AW Runes 0.10.0
 
-- A Rota passa a chamar-se AW Runes, com logótipo novo e a AW como publicador.
-- Ao instalar, a Rota antiga sai e as tuas definições, builds, temas e histórico passam para o AW Runes.
-- A app também existe em inglês. Muda em Definições, Arranque e sistema, ou logo no ecrã inicial.
-- Corrigido: as dicas do gráfico de LP e a largura da barra na primeira vez que aparece.
-- Os códigos de builds da Rota continuam a funcionar.
+- Cada campeão mostra em que rotas é jogado, com a percentagem, e a build de cada uma. Por exemplo, suporte e atirador.
+- Escolhes o rank na própria página do campeão, do Ferro ao Desafiante.
+- Cada build e cada conjunto de runas mostra a percentagem de uso, além das vitórias e dos jogos.
+- Nova tabela com os itens mais usados em cada altura da partida.
+- Podes trocar de build a meio do jogo com Ctrl Shift B ou em "Em jogo". Muda o próximo item e a ordem das habilidades.

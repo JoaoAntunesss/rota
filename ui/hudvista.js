@@ -13,9 +13,10 @@ const GL = {
 GL.anciao = GL.dragao;
 const gl = id => `<svg class="gl o-${id}" viewBox="0 0 20 20" aria-hidden="true">${GL[id] || GL.dragao}</svg>`;
 const tempo = o => `<b class="tp ${!o.falta ? 'la' : o.falta <= 60 ? 'ja' : ''}">${o.falta ? rel(o.falta) : 'No mapa'}</b>`;
-function hud(v, c, ses) {
+function hud(v, c, ses, bs) {
   const b = c.blocos, col = c.forma === 'coluna' && !c.mini, l = v.objetivos.filter(o => o.inicio ? b.selva : b.objetivos), obj = l.slice(0, c.mini ? 1 : col ? 5 : 3), s = [];
   if (obj.length) s.push(`<div class="sg obs">${obj.map(o => `<span class="ob" title="${o.nome}">${gl(o.id)}${col ? `<em>${o.nome}</em>` : ''}${tempo(o)}</span>`).join('')}</div>`);
+  if (bs && bs.mudou) { const x = bs.l[bs.i]; s.push(`<div class="sg tb">${rImg(x.runa.runas[0], 'kr')}<span><em>${rotaTroca(x)}</em><b>${x.tipo === 'minha' ? nm(x.nome) : esc(nomeTroca(x))}</b></span><em>${bs.i + 1}/${bs.l.length}</em></div>`); }
   if (b.item && v.prox) s.push(`<div class="sg it2">${iImg(v.prox.id, '')}<span>${col ? `<em>${esc(iNome(v.prox.id))}</em>` : ''}<b class="${v.prox.falta ? '' : 'la'}">${v.prox.falta ? `Faltam ${v.prox.falta}` : 'Já tens ouro'}</b><i class="br"><u style="width:${Math.round((v.prox.falta ? v.prox.parte || 0 : 1) * 100)}%"></u></i></span></div>`);
   if (!c.mini) {
     if (b.habilidade && v.habil && v.habil.max.length) s.push(`<div class="sg hb">${v.habil.max.map(k => `<kbd>${k}</kbd>`).join('<i></i>')}</div>`);

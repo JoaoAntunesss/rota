@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 8, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'pt', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 2, mini: false, dicas: 0, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
+const CFG = { v: 8, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'pt', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 2, mini: false, dicas: 0, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
 if (lidas.tema && lidas.v !== 8) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
 cfg.blocos = Object.fromEntries(Object.keys(CFG.blocos).map(k => [k, cfg.blocos[k] ?? CFG.blocos[k]])); cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos }; if (cfg.atalhos.painel === 'Control+Shift+D') cfg.atalhos.painel = CFG.atalhos.painel;
@@ -37,8 +37,8 @@ const verNova = () => { if (cfg.atualiza && !naPartida && (app.isPackaged || pro
 
 const cfgUi = () => ({ ...cfg, imagem: temas.imagem(cfg.tema) });
 const enviar = () => {
-  if (viva(janela)) janela.webContents.send('estado', { ...E, cfg: cfgUi(), painel: painelAberto, ecras });
-  if (viva(hud) || viva(quadro)) { const x = { vivo: E.vivo, olheiro: painelAberto ? E.olheiro : {}, exemplo: E.exemplo, painel: painelAberto, tracker: E.tracker && { sessao: E.tracker.sessao }, cfg: painelAberto ? cfgUi() : { ...cfg, meus: cfg.meus.map(t => ({ id: t.id, cor: t.cor })), imagem: '' } }; for (const j of [hud, quadro]) if (viva(j)) j.webContents.send('estado', x); }
+  if (viva(janela)) janela.webContents.send('estado', { ...E, cfg: cfgUi(), painel: painelAberto, ecras, builds: buildsVivo() });
+  if (viva(hud) || viva(quadro)) { const x = { vivo: E.vivo, builds: buildsVivo(), olheiro: painelAberto ? E.olheiro : {}, exemplo: E.exemplo, painel: painelAberto, tracker: E.tracker && { sessao: E.tracker.sessao }, cfg: painelAberto ? cfgUi() : { ...cfg, meus: cfg.meus.map(t => ({ id: t.id, cor: t.cor })), imagem: '' } }; for (const j of [hud, quadro]) if (viva(j)) j.webContents.send('estado', x); }
 };
 const guardarCfg = () => gravar('definicoes.json', cfg);
 const todosDe = c => Object.values(jogos).flat().filter(p => p.campeao === c && p.mapa === 11);
@@ -74,7 +74,7 @@ async function importar(que, id, rota, k) {
     if (q === 'itens') await lcu.porItens(id, `AW Runes · ${nomeDe(id)}`, [{ nome: cfg.idioma === 'en' ? 'Starting' : 'Início', itens: o.inicio }, { nome: L('Principais'), itens: o.plano }, { nome: L('Conforme o jogo'), itens: o.extra }, { nome: L('Botas'), itens: g.base.botas }]);
     feitos.push(q);
   } catch (e) { falhas.push(e.message); }
-  if (feitos.length) { emUso = { id, k: o.k, plano: o.plano, ordem: o.ordem, max: o.max }; if (E.selecao && E.selecao.id === id) E.selecao.usada = o.k; }
+  if (feitos.length) { emUso = { id, rota: g.rota, k: o.k, plano: o.plano, ordem: o.ordem, max: o.max }; if (E.selecao && E.selecao.id === id) E.selecao.usada = o.k; }
   const N = { runas: 'runas', feiticos: 'feitiços', itens: 'itens' }, l = feitos.map(q => N[q]), t = l.length ? (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0]) : '';
   return { ok: !falhas.length, msg: [t && t[0].toUpperCase() + t.slice(1) + (l.length === 1 && l[0] !== 'runas' ? ' postos no jogo.' : l.length === 1 ? ' postas no jogo.' : ' prontos no jogo.'), ...falhas].filter(Boolean).join(' ') };
 }
@@ -138,13 +138,28 @@ async function olhar(js) { // rank e jogos recentes de quem o jogo mostra; quem 
     enviar(); await new Promise(r => setTimeout(r, 150));
   }
 }
+// ---- trocar de build a meio do jogo ----
+// As runas e os feitiços já não mudam depois de começar; mudam o próximo item, a ordem das habilidades e a rota.
+let trocas = [], troca = 0, trocou = 0, bruto = null;
+const buildsVivo = () => E.vivo && trocas.length ? { l: trocas, i: troca, mudou: Date.now() - trocou < 9000 } : null;
+async function prepararTrocas(id, rota) {
+  const minha = partida; trocas = []; troca = 0; trocou = 0; const g = await guia(id, rota, 2); if (!g || minha !== partida) return;
+  const uso = emUso && emUso.id === id && emUso.rota === g.rota && g.opcoes.find(o => o.k === emUso.k); if (uso) g.melhor = uso.k;
+  const outras = g.rota === 'ARAM' || !g.opgg ? [] : g.opgg.rotas.filter(r => r.rota !== g.rota && r.parte >= .04).slice(0, 3), l = [];
+  trocas = O.trocas(g, []); if (!plano.length) usar(trocas[0]); enviar();
+  for (const r of outras) { const x = await guia(id, r.rota, 1).catch(() => null); if (minha !== partida) return; if (x && x.rota === r.rota && x.opgg) { l.push(x); const a = trocas[troca]; trocas = O.trocas(g, l); troca = Math.max(0, trocas.findIndex(o => a && o.k === a.k && o.rota === a.rota)); enviar(); } }
+}
+function trocar(i) {
+  if (!E.vivo || !trocas.length) return; troca = Number.isInteger(i) && trocas[i] ? i : (troca + 1) % trocas.length; trocou = Date.now(); usar(trocas[troca]);
+  if (bruto) { const r = A.aoVivo(bruto, dados, plano); E.vivo = { ...E.vivo, prox: r.prox, plano, habil: A.habilidade(habil) }; } enviar(); setTimeout(enviar, 9100);
+}
 const usar = o => { if (o) { plano = o.plano; habil = { ordem: o.ordem, max: o.max }; } };
 async function verVivo() {
   let v; try { v = await aoVivo(); } catch { return false; }
   if (!v || !v.activePlayer || v.activePlayer.error || !v.allPlayers || !v.allPlayers.length) return false;
-  let r = A.aoVivo(v, dados, plano);
-  if (!naPartida) { naPartida = true; nova.parar(); E.olheiro = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
-    if (!emUso && [11, 12].includes(mapa) && r.eu.campeao) guia(r.eu.campeao, mapa === 12 ? 'ARAM' : r.eu.rota).then(g => usar(opcaoDe(g))).catch(() => {}); olhar(r.jogadores).catch(() => {});
+  let r = A.aoVivo(v, dados, plano); bruto = v;
+  if (!naPartida) { naPartida = true; nova.parar(); E.olheiro = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); if (emUso && (emUso.rota === 'ARAM') !== (mapa === 12)) emUso = null; usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
+    olhar(r.jogadores).catch(() => {}); if ([11, 12].includes(mapa) && r.eu.campeao) prepararTrocas(r.eu.campeao, mapa === 12 ? 'ARAM' : (emUso && emUso.id === r.eu.campeao && emUso.rota) || r.eu.rota).catch(() => {});
     if (cfg.leve && viva(janela)) { tinhaJanela = janela.isVisible() && !janela.isMinimized(); janela.destroy(); janela = null; } }
   E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0 }; sincHud(); return true;
 }
@@ -156,7 +171,7 @@ async function passo() {
   catch (e) { if (!e.codigo) { lcu.sessao = null; E.ligado = false; E.fase = 'None'; } } else E.ligado = false;
   if (E.ligado && E.fase === 'ChampSelect') await verSelecao(); else { E.selecao = null; autoFeito = preparado = 0; if (E.fase === 'Lobby') emUso = null; }
   const vivo = !naPartida && (!E.ligado || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) && await verVivo();
-  if (!vivo && naPartida && (!['InProgress', 'Reconnect'].includes(E.fase) || ++voltas > 15)) { naPartida = false; partida++; emUso = null; E.vivo = null; painelAberto = false; sincHud(); if (tinhaJanela) { tinhaJanela = false; abrir(true); } if (E.ligado) for (const s of [8, 25, 60]) setTimeout(() => !E.exemplo && lcu.sessao && atualizar().catch(() => {}), s * 1000); }
+  if (!vivo && naPartida && (!['InProgress', 'Reconnect'].includes(E.fase) || ++voltas > 15)) { naPartida = false; partida++; emUso = null; trocas = []; bruto = null; E.vivo = null; painelAberto = false; sincHud(); if (tinhaJanela) { tinhaJanela = false; abrir(true); } if (E.ligado) for (const s of [8, 25, 60]) setTimeout(() => !E.exemplo && lcu.sessao && atualizar().catch(() => {}), s * 1000); }
   enviar();
 }
 async function ciclo() { try { await passo(); } catch (e) { E.aviso = e.message; } setTimeout(ciclo, naPartida ? cfg.ritmo * 1000 : E.fase === 'ChampSelect' ? 1000 : E.ligado ? 2500 : 4000); }
@@ -198,7 +213,7 @@ const SITIOS = [{ x: 50, y: .6 }, { x: 99.6, y: 8 }, { x: 99.6, y: 66 }, { x: .4
 const mudarCanto = () => { const i = SITIOS.findIndex(s => s.x === cfg.pos.x && s.y === cfg.pos.y); cfg.pos = SITIOS[(i + 1) % SITIOS.length]; guardarCfg(); sincHud(); enviar(); };
 const alternarJanela = () => { if (viva(janela) && janela.isVisible() && janela.isFocused()) janela.close(); else abrir(); };
 // As teclas do jogo só ficam presas durante uma partida; fora dela continuam livres para os outros programas.
-const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto }; let presas = false;
+const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar() }; let presas = false;
 function atalhos() {
   globalShortcut.unregisterAll(); const mau = []; presas = !!E.vivo;
   for (const [k, f] of Object.entries(TECLAS)) { let ok = false; try { ok = globalShortcut.register(cfg.atalhos[k], f); } catch {} if (!ok) mau.push(k); }
@@ -211,7 +226,8 @@ const verEcra = async () => { E.ecra = Ecra.ver(lcu.pasta || cfg.lol); enviar();
 
 ipcMain.handle('dados', () => dados);
 ipcMain.handle('amostra', () => ({ vivo: require('./src/exemplo.js').fazer(dados, A).vivo, sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 } })); // para a pré-visualização
-ipcMain.handle('pronto', () => ({ ...E, cfg: cfgUi(), painel: painelAberto, ecras }));
+ipcMain.handle('trocar', (_, i) => trocar(+i));
+ipcMain.handle('pronto', () => ({ ...E, builds: buildsVivo(), cfg: cfgUi(), painel: painelAberto, ecras }));
 ipcMain.on('tamanho', (e, w, h) => { if (viva(hud) && e.sender === hud.webContents && w > 20 && h > 10 && w < 4000 && h < 2000 && (Math.abs(h - tam.h) > 1 || Math.abs(w - tam.w) > 1)) { tam = { w: Math.ceil(w), h: Math.ceil(h) }; hud.setBounds(lugarHud()); } });
 ipcMain.handle('melhores', async (_, rota) => { try { return { l: await builds.melhores(String(rota), dados.versao, porNome) }; } catch { return { erro: true }; } });
 ipcMain.handle('guia', (_, id, rota, quanto) => guia(+id, String(rota || ''), +quanto || 0));
@@ -249,8 +265,8 @@ ipcMain.handle('imagem', async () => { // cria um tema novo a partir de uma imag
 ipcMain.handle('temaMeu', (_, id, m) => { const t = cfg.meus.find(x => x.id === id); if (!t) return; if (m === null) { temas.tirar(id); if (cfg.tema === 'meu:' + id) cfg.tema = 'aw'; } else if (typeof m === 'string' && m.trim()) t.nome = m.trim().slice(0, 28); guardarCfg(); enviar(); });
 ipcMain.handle('pasta', async () => { const r = await dialog.showOpenDialog(janela, { title: L('Pasta do League of Legends'), properties: ['openDirectory'] }); if (!r.canceled) { cfg.lol = r.filePaths[0]; guardarCfg(); lcu.sessao = null; enviar(); } });
 ipcMain.handle('exemplo', (_, sim) => {
-  if (sim) { const x = require('./src/exemplo.js').fazer(dados, A); Object.assign(E, x, { exemplo: true, ligado: false, guardado: false }); jogos = { ...x.jogos }; delete E.jogos; const g = lps; lps = { exemplo: x.lps }; fazTracker(); lps = g; delete E.lps; }
-  else { jogos = ler('jogos.json', {}); Object.assign(E, { exemplo: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null }); painelAberto = false; restaurar(); }
+  if (sim) { const x = require('./src/exemplo.js').fazer(dados, A); Object.assign(E, x, { exemplo: true, ligado: false, guardado: false }); jogos = { ...x.jogos }; delete E.jogos; const g = lps; lps = { exemplo: x.lps }; fazTracker(); lps = g; delete E.lps; bruto = E.bruto; delete E.bruto; plano = E.vivo.plano; habil = E.vivo.habil; partida++; prepararTrocas(E.vivo.eu.campeao, E.vivo.eu.rota).catch(() => {}); }
+  else { jogos = ler('jogos.json', {}); Object.assign(E, { exemplo: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null }); painelAberto = false; partida++; trocas = []; bruto = null; plano = []; habil = { ordem: [], max: [] }; restaurar(); }
   sincHud(); enviar();
 });
 ipcMain.handle('painel', alternarPainel);

@@ -23,7 +23,7 @@ function ler(t) {
 let vez = Promise.resolve(), n = 0;
 function chamar(nome, args) { // um pedido de cada vez
   const f = async () => {
-    const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: nome, arguments: { ...args, client_app: 'AWRunes/0.9 (awdigital.pt)' } } }) });
+    const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: nome, arguments: { ...args, client_app: 'AWRunes/0.10 (awdigital.pt)' } } }) });
     if (!r.ok) throw Object.assign(new Error('O OP.GG respondeu ' + r.status), { rede: true });
     let t = await r.text(); if (/^\s*(event|data|id):/.test(t)) t = t.split('\n').filter(x => x.startsWith('data:')).pop().slice(5);
     const j = JSON.parse(t); if (j.error) throw new Error(j.error.message); const c = ((j.result || {}).content || [])[0] || {}; if (j.result.isError) throw new Error(String(c.text).slice(0, 160)); return ler(c.text || '');
@@ -34,8 +34,8 @@ const CAMPOS = ['data.summary.average_stats.{play,win_rate,pick_rate,ban_rate,ti
   'data.strong_counters[].{champion_id,play,win}', 'data.weak_counters[].{champion_id,play,win}', ...['core_items', 'boots', 'starter_items', 'summoner_spells', 'skill_masteries'].map(k => `data.${k}.{ids[],pick_rate,play,win}`), ...['fourth', 'fifth', 'sixth'].map(k => `data.${k}_items[].{ids[],pick_rate,play,win}`),
   'data.runes.{primary_page_id,primary_rune_ids[],secondary_page_id,secondary_rune_ids[],stat_mod_ids[],pick_rate,play,win}', 'data.skills.{order[],pick_rate,play,win}'];
 const nomes = c => { const s = c.nomeEn.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&.*$/, '').trim(), u = x => x.replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, ''); return [...new Set([u(s.replace(/['.]/g, '')), u(s), c.chave.toUpperCase(), c.chave.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()])]; };
-const um = o => Array.isArray(o) ? o[0] : o, par = o => { o = um(o); return o && o.ids && o.ids.length ? { ids: o.ids, n: o.play || 0, v: o.win || 0 } : null; };
-const lista = a => (a || []).filter(o => o && o.ids && o.ids[0]).map(o => ({ id: o.ids[0], n: o.play || 0, v: o.win || 0 }));
+const um = o => Array.isArray(o) ? o[0] : o, par = o => { o = um(o); return o && o.ids && o.ids.length ? { ids: o.ids, n: o.play || 0, v: o.win || 0, pr: o.pick_rate ?? null } : null; };
+const lista = a => (a || []).filter(o => o && o.ids && o.ids[0]).map(o => ({ id: o.ids[0], n: o.play || 0, v: o.win || 0, pr: o.pick_rate ?? null }));
 function arrumar(d, lane, rota) { // rota: 'ARAM', quando não há rotas
   const ps = (d.summary && d.summary.positions) || [], pos = ps.find(p => String(p.name).toLowerCase() === lane), s = (pos && pos.stats) || (d.summary && d.summary.average_stats) || {}, r = um(d.runes), sk = um(d.skills), mx = par(d.skill_masteries);
   const duelo = a => (a || []).filter(c => c && c.play >= 30).map(c => ({ id: c.champion_id, n: c.play, v: c.win })).slice(0, 5);
@@ -43,7 +43,7 @@ function arrumar(d, lane, rota) { // rota: 'ARAM', quando não há rotas
   return { rota: rota || DE[lane], jogos: s.play || 0, wr: s.win_rate ?? null, pr: s.pick_rate ?? null, br: s.ban_rate ?? null, tier: (s.tier_data || s).tier ?? null,
     rotas: ps.map(p => ({ rota: DE[String(p.name).toLowerCase()], parte: (p.stats || {}).role_rate || 0 })).filter(p => p.rota).sort((a, b) => b.parte - a.parte),
     core: par(d.core_items), botas: par(d.boots), inicio: par(d.starter_items), feiticos: par(d.summoner_spells), depois: [lista(d.fourth_items), lista(d.fifth_items), lista(d.sixth_items)],
-    runas: runas.length === 9 ? { estilo: r.primary_page_id, segundo: r.secondary_page_id, runas, n: r.play || 0, v: r.win || 0 } : null,
+    runas: runas.length === 9 ? { estilo: r.primary_page_id, segundo: r.secondary_page_id, runas, n: r.play || 0, v: r.win || 0, pr: r.pick_rate ?? null } : null,
     ordem: (sk && sk.order) || [], max: mx ? mx.ids : [], fortes: duelo(d.strong_counters), fracos: duelo(d.weak_counters) };
 }
 class Builds {
@@ -54,7 +54,7 @@ class Builds {
     const g = this.tem(k, patch); if (g) return g;
     return this.voo[k] ||= f().then(d => this.por(k, d, patch)).catch(e => { const v = this.tem(k, patch, true); if (v) return { ...v, antigo: true }; throw e; }).finally(() => delete this.voo[k]);
   }
-  chave(c, rota, elo) { return [c.id, rota, elo].join(); }
+  chave(c, rota, elo) { return ['2', c.id, rota, elo].join(); } // 2: já com a percentagem de uso
   guardado(c, rota, elo, patch) { if (rota === 'ARAM') elo = 'all'; return this.tem(this.chave(c, rota, elo), patch); }
   campeao(c, rota, elo, patch) {
     const aram = rota === 'ARAM'; if (aram) elo = 'all'; else if (!ELOS.includes(elo)) elo = 'emerald_plus';

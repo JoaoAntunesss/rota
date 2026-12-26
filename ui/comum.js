@@ -12,6 +12,9 @@ const runaDe = id => { for (const s of D.estilos) for (const f of s.filas) for (
 const TIER = { IRON: 'Ferro', BRONZE: 'Bronze', SILVER: 'Prata', GOLD: 'Ouro', PLATINUM: 'Platina', EMERALD: 'Esmeralda', DIAMOND: 'Diamante', MASTER: 'Mestre', GRANDMASTER: 'Grão-Mestre', CHALLENGER: 'Desafiante' };
 const rk = (t, d) => t && TIER[t] ? TIER[t] + (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(t) ? '' : ' ' + d) : 'Sem rank';
 const ROTAS = { TOP: 'Topo', JUNGLE: 'Selva', MIDDLE: 'Meio', BOTTOM: 'Atirador', UTILITY: 'Suporte' };
+const pct = x => x == null ? '' : (x < .1 ? num(x * 100) : Math.round(x * 100)) + '%';
+const nomeTroca = b => b.tipo === 'minha' ? b.nome : (runaDe(b.runa.runas[0]) || { nome: 'Build' }).nome;
+const rotaTroca = b => ({ ...ROTAS, ARAM: 'ARAM' }[b.rota] || '');
 const pcV = (v, n) => n ? Math.round(v / n * 100) : 0;
 const pm = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 // Sem rede não ficam ícones partidos: fica só o quadrado do fundo.

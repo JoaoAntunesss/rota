@@ -30,4 +30,6 @@
   .col .it2 em{overflow:hidden;text-overflow:ellipsis;color:#dfe4ee}
   .dica{display:flex;gap:16px;margin-top:6px;padding:6px 10px;background:#090c12e6;border-radius:6px;font-size:15px;font-weight:600;color:#c3cad8;width:max-content}
   .dica kbd{font-size:14px;padding:2px 6px}
+  .tb{background:color-mix(in srgb,var(--cor) 26%,transparent)}.tb .kr{width:28px;height:28px}.tb span{display:flex;gap:7px;align-items:baseline}
+  .col .tb span{display:grid;gap:3px;flex:1;min-width:0}
 }

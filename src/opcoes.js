@@ -18,7 +18,7 @@ function opcoes(g, minhas) {
   const geral = t0 ? planoDe(t0[1], g.base) : { feiticos: (g.meus.n >= 3 && g.meus.feiticos) || (g.riot[0] && g.riot[0].feiticos && g.riot[0].feiticos.length === 2 && g.riot[0].feiticos) || g.base.feiticos, plano: [...new Set([...fila.slice(0, 1), g.vistos.n >= 5 && g.vistos.botas[0] ? g.vistos.botas[0].id : g.base.botas[0], ...fila.slice(1, 5)])], extra: fila.slice(5, 11), inicio: g.base.inicio, ordem: [], max: [] };
   for (const b of minhas) l.push({ ...geral, k: 'm:' + b.id, tipo: 'minha', nome: b.nome, sempre: b.sempre, runa: b.runa, feiticos: b.feiticos.length ? b.feiticos : geral.feiticos, plano: b.itens.plano.length ? b.itens.plano : geral.plano, inicio: b.itens.inicio.length ? b.itens.inicio : geral.inicio, extra: b.itens.extra.length ? b.itens.extra : geral.extra });
   const vistas = [];
-  for (const [elo, o] of g.tiers) if (o && o.runas) { const x = vistas.find(v => igual(v.runa, o.runas)); if (x) { x.elos.push(elo); continue; } const n = { ...planoDe(o, g.base), k: 'o:' + elo, tipo: 'opgg', elos: [elo], runa: o.runas, n: o.runas.n, v: o.runas.v }; vistas.push(n); l.push(n); }
+  for (const [elo, o] of g.tiers) if (o && o.runas) { const x = vistas.find(v => igual(v.runa, o.runas)); if (x) { x.elos.push(elo); continue; } const n = { ...planoDe(o, g.base), k: 'o:' + elo, tipo: 'opgg', elos: [elo], runa: o.runas, n: o.runas.n, v: o.runas.v, uso: o.runas.pr }; vistas.push(n); l.push(n); }
   if (g.meus.n) g.meus.runas.forEach((r, i) => l.push({ ...geral, k: 'e:' + i, tipo: 'eu', runa: r, n: r.n, v: r.v, feiticos: g.meus.feiticos || geral.feiticos }));
   let q = 0; g.riot.slice(0, 3).forEach((r, i) => { if (!l.some(x => x.tipo !== 'minha' && igual(x.runa, r))) { q++; l.push({ ...geral, k: 'r:' + i, tipo: 'riot', runa: r, feiticos: r.feiticos && r.feiticos.length === 2 ? r.feiticos : geral.feiticos }); } });
   if (!t0) { if (!g.meus.runas.length) g.vistos.runas.forEach((r, i) => l.push({ ...geral, k: 'v:' + i, tipo: 'vista', runa: r, n: r.n, v: r.v })); if (l.filter(x => x.tipo !== 'minha').length < 2) g.base.runas.forEach((r, i) => l.push({ ...geral, k: 'b:' + i, tipo: 'base', runa: r })); }
@@ -32,4 +32,12 @@ function escolher(l, estilo) {
   else if (estilo !== 'usada') { const c = r.find(x => x.estilos[0] === estilo) || r.find(x => x.estilos.includes(estilo)); if (c) return c; }
   return r[0] || l[0];
 }
-module.exports = { opcoes, escolher, estilos };
+// As builds que se podem trocar durante o jogo: as da rota em que se está e a mais usada de cada outra rota do campeão.
+function trocas(g, outras) {
+  const t = (x, o) => ({ rota: x.rota, k: o.k, tipo: o.tipo, nome: o.nome || '', elos: o.elos, runa: o.runa, plano: o.plano, ordem: o.ordem, max: o.max, n: o.n, v: o.v, uso: o.uso });
+  const l = g.opcoes.map(o => t(g, o)), ja = l.findIndex(o => o.k === g.melhor), m = l.splice(Math.max(0, ja), 1), q = x => x.plano.join();
+  const r = [...m, ...l.filter((o, i) => q(o) !== q(m[0]) && l.findIndex(z => q(z) === q(o)) === i)].slice(0, 3); // durante o jogo só interessa trocar para itens diferentes
+  for (const x of outras) { const o = x && (x.opcoes.find(z => z.tipo === 'opgg') || x.opcoes.find(z => z.k === x.melhor)); if (o) r.push(t(x, o)); }
+  return r.slice(0, 5);
+}
+module.exports = { trocas, opcoes, escolher, estilos };
