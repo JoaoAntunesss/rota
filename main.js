@@ -10,10 +10,10 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 8, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'pt', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 2, mini: false, dicas: 0, ecraVisto: false, semLimites: true, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
+const CFG = { v: 9, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'pt', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
-if (lidas.tema && lidas.v !== 8) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
-if (lidas.ecraVisto && !('semLimites' in lidas)) cfg.semLimites = false; // já tinha escolhido ficar em ecrã inteiro
+if (lidas.tema && !(lidas.v >= 8)) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
+if (lidas.tema && lidas.v === 8) { cfg.v = 9; cfg.semLimites = false; cfg.ecraVisto = false; if (cfg.ritmo === 2) cfg.ritmo = 5; } // a 0.10.0 mudava o ecrã do LoL sem perguntar, e isso pode baixar os FPS
 cfg.blocos = Object.fromEntries(Object.keys(CFG.blocos).map(k => [k, cfg.blocos[k] ?? CFG.blocos[k]])); cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos }; if (cfg.atalhos.painel === 'Control+Shift+D') cfg.atalhos.painel = CFG.atalhos.painel;
 if (!lidas.idioma) cfg.idioma = Object.keys(lidas).length || /^pt/i.test(process.env.ROTA_IDIOMA || app.getPreferredSystemLanguages()[0] || 'en') ? 'pt' : 'en'; // quem já usava a app fica em português
 const { ingles } = require('./ui/ingles.js'), L = t => cfg.idioma === 'en' ? ingles(t) : t;
@@ -201,11 +201,12 @@ function lugarHud() { // só do tamanho do que mostra; a posição é uma percen
   const b = ecra().bounds, w = Math.min(b.width, tam.w), h = Math.min(b.height, tam.h);
   return { x: b.x + Math.round((b.width - w) * cfg.pos.x / 100), y: b.y + Math.round((b.height - h) * cfg.pos.y / 100), width: w, height: h };
 }
+const porBounds = () => { const n = lugarHud(), a = hud.getBounds(); if (['x', 'y', 'width', 'height'].some(k => n[k] !== a[k])) hud.setBounds(n); }; // mexer na janela obriga o Windows a compor o ecrã outra vez
 const querHud = () => cfg.hud && !painelAberto && !!E.vivo && (cfg.quando === 'sempre' || !!E.vivo.eu.morto);
 function sincHud() {
   if (presas !== !!E.vivo) atalhos();
   if (!E.vivo) { for (const j of [hud, quadro]) if (viva(j)) j.destroy(); hud = quadro = null; return; }
-  if (querHud()) { if (!viva(hud)) { hud = sobre('hud', lugarHud()); hud.webContents.on('did-finish-load', () => { if (viva(hud) && querHud()) hud.showInactive(); }); } else { hud.setBounds(lugarHud()); if (!hud.isVisible()) hud.showInactive(); } } else if (viva(hud) && hud.isVisible()) hud.hide();
+  if (querHud()) { if (!viva(hud)) { hud = sobre('hud', lugarHud()); hud.webContents.on('did-finish-load', () => { if (viva(hud) && querHud()) hud.showInactive(); }); } else { porBounds(); if (!hud.isVisible()) hud.showInactive(); } } else if (viva(hud) && hud.isVisible()) hud.hide();
   if (painelAberto && !viva(quadro)) { const q = quadro = sobre('quadro', ecra().bounds, { query: { quadro: '1' } }); q.webContents.on('did-finish-load', () => viva(q) && q.showInactive()); } else if (!painelAberto && viva(quadro)) { quadro.destroy(); quadro = null; }
 }
 const alternarPainel = () => { if (!E.vivo) return; painelAberto = !painelAberto; sincHud(); enviar(); };
@@ -223,8 +224,9 @@ function atalhos() {
   return mau;
 }
 // Um jogo em ecrã inteiro volta a pôr-se em primeiro; a sobreposição regressa ao topo sem lhe tirar o foco.
-setInterval(() => { for (const j of [hud, quadro]) if (viva(j) && j.isVisible()) { j.setAlwaysOnTop(true, 'screen-saver'); j.moveTop(); } }, 1000);
-// Em ecrã inteiro exclusivo o Windows não deixa nada ficar por cima do jogo. Antes de cada partida a app passa o LoL a Sem Limites.
+// Só insiste a cada segundo logo depois de aparecer; a seguir chega de 10 em 10, para não pesar no jogo.
+let visto = 0, topo = 0; setInterval(() => { const l = [hud, quadro].filter(j => viva(j) && j.isVisible()), a = Date.now(); if (!l.length) { visto = 0; return; } if (!visto) visto = a; if (a - visto > 30000 && a - topo < 10000) return; topo = a; for (const j of l) { j.setAlwaysOnTop(true, 'screen-saver'); j.moveTop(); } }, 1000);
+// Em ecrã inteiro exclusivo o Windows não deixa nada ficar por cima do jogo. Só quem o escolher nas Definições é que tem o LoL passado a Sem Limites antes de cada partida.
 let aMudarEcra = false; const emPartida = () => naPartida || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase);
 const verEcra = async () => {
   E.ecra = Ecra.ver(lcu.pasta || cfg.lol);
@@ -284,7 +286,7 @@ ipcMain.handle('admin', () => new Promise(ok => { // se o jogo corre como admini
   app.releaseSingleInstanceLock(); require('child_process').execFile('powershell', ['-NoProfile', '-Command', `Start-Process -FilePath '${process.execPath.replace(/'/g, "''")}' -Verb RunAs`], { windowsHide: true }, e => { if (!e) return app.exit(0); app.requestSingleInstanceLock(); ok({ erro: 'Não deste autorização, ficou como estava.' }); });
 }));
 ipcMain.handle('modoEcra', async (_, m) => {
-  cfg.semLimites = m === 'semlimites'; E.ecraMudado = false; guardarCfg();
+  cfg.semLimites = m === 'semlimites'; cfg.ecraVisto = true; E.ecraMudado = false; guardarCfg();
   if (emPartida()) return { erro: 'Estás em jogo. Muda no próprio jogo: Esc, Vídeo, Modo de janela.' };
   const ok = await Ecra.mudar(lcu, lcu.pasta || cfg.lol, String(m)); await verEcra(); return ok ? {} : { erro: 'Não consegui mudar. Dentro do jogo: Esc, Vídeo, Modo de janela.' };
 });
