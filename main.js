@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
+const Fps = require('./src/fps.js');
 if (process.env.ROTA_PASTA) app.setPath('userData', process.env.ROTA_PASTA);
 else { // até à 0.8 a app chamava-se Rota: traz de lá as definições, builds e jogos
   const n = app.getPath('userData'), v = path.join(path.dirname(n), 'Rota'); app.setPath('userData', n);
@@ -110,8 +111,23 @@ async function atualizar() {
   }
   gravar('ultimo.json', { eu: E.eu, rank: E.rank, historico: E.historico, medias: E.medias, campeoes: E.campeoes });
   if (novos) { const ks = Object.keys(jogos).sort((a, b) => b - a).slice(0, 400); jogos = Object.fromEntries(ks.map(k => [k, jogos[k]])); gravar('jogos.json', jogos); fazTracker(); }
-  if (E.historico[0]) fazResumo(E.historico[0].jogo); enviar();
+  if (E.historico[0]) fazResumo(E.historico[0].jogo); enviar(); verOuro().catch(() => {});
 }
+// O gráfico do ouro só é pedido para o jogo que está aberto, e fica em memória.
+const ouros = {};
+async function verOuro() {
+  const r = E.resumo; if (!r || r.mapa !== 11 || r.ouroT || naPartida) return; const id = r.jogo;
+  if (!(id in ouros)) { if (E.exemplo) { let v = 0; ouros[id] = Array.from({ length: Math.round(r.min) + 1 }, (_, i) => Math.round(v += i < 3 ? 0 : (Math.sin(i * 1.7 + id) * 620 + (r.ganhou ? 190 : -190)))); } else { if (!lcu.sessao) return; const j = await lcu.tenta('/lol-match-history/v1/game-timelines/' + id, null); if (!j) return; ouros[id] = A.ouroTempo(j, r.equipa); } }
+  if (ouros[id] && E.resumo && E.resumo.jogo === id) { E.resumo.ouroT = ouros[id]; enviar(); }
+}
+// Na seleção, os campeões que costumam ganhar a cada adversário já escolhido. São dados públicos do OP.GG.
+let duelos = {}, aVerDuelos = false;
+async function verDuelos() {
+  const s = E.selecao; if (!s || aVerDuelos || !s.rota || s.rota === 'ARAM' || E.exemplo) return; const faltam = s.outros.filter(id => id && !(s.rota + id in duelos)); if (!faltam.length) return;
+  aVerDuelos = true; const rota = s.rota; try { for (const id of faltam) { const c = dados.campeoes.find(x => x.id === id); let d = null; if (c) try { d = await builds.campeao({ ...c, nomeEn: EN[id] || c.nome }, rota, elo(), dados.versao); } catch {}
+    const p = d && (d.rotas.find(r => r.rota === rota) || {}).parte || 0; duelos[rota + id] = d && p >= .2 ? { id, parte: p, bons: d.fracos.map(x => ({ id: x.id, n: x.n, v: x.n - x.v })) } : null; if (!E.selecao) break; } } finally { aVerDuelos = false; }
+}
+const duelosDe = s => s.outros.map(id => duelos[s.rota + id]).filter(d => d && d.bons.length).sort((a, b) => b.parte - a.parte).slice(0, 2);
 function fazResumo(id) { const i = E.historico.findIndex(p => p.jogo === id); if (i < 0) return null; const p = E.historico[i]; return E.resumo = { jogo: id, ...p, ...(A.resumo(p, E.historico.filter((_, k) => k !== i), jogos[id]) || {}) }; }
 
 async function verSelecao() {
@@ -123,6 +139,7 @@ async function verSelecao() {
   if (!E.selecao) { const g = await lcu.tenta('/lol-gameflow/v1/session'); mapaSel = (g && ((g.map && g.map.id) || (g.gameData && g.gameData.queue && g.gameData.queue.mapId))) || 11; }
   const lista = l => (l || []).map(p => p.championId || 0);
   E.selecao = { id, fixo: !!fixo, rota: mapaSel === 12 ? 'ARAM' : rota, mapa: mapaSel, equipa: lista(s.myTeam), outros: lista(s.theirTeam), ...(E.selecao && E.selecao.id === id ? { aviso: E.selecao.aviso, usada: E.selecao.usada } : { aviso: '', usada: '' }) };
+  verDuelos().catch(() => {}); E.selecao.duelos = duelosDe(E.selecao);
   if (id && id !== preparado && [11, 12].includes(mapaSel)) { preparado = id; guia(id, E.selecao.rota).catch(() => {}); } // deixa os dados prontos antes de fixar
   if (fixo && autoFeito !== fixo && [11, 12].includes(mapaSel)) {
     autoFeito = fixo; const faz = [cfg.autoRunas && 'runas', cfg.autoFeiticos && 'feiticos', cfg.autoItens && 'itens'].filter(Boolean);
@@ -163,7 +180,7 @@ async function verVivo() {
   if (!naPartida) { naPartida = true; nova.parar(); E.olheiro = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); if (emUso && (emUso.rota === 'ARAM') !== (mapa === 12)) emUso = null; usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
     olhar(r.jogadores).catch(() => {}); if ([11, 12].includes(mapa) && r.eu.campeao) prepararTrocas(r.eu.campeao, mapa === 12 ? 'ARAM' : (emUso && emUso.id === r.eu.campeao && emUso.rota) || r.eu.rota).catch(() => {});
     if (cfg.leve && viva(janela)) { tinhaJanela = janela.isVisible() && !janela.isMinimized(); janela.destroy(); janela = null; } }
-  E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0 }; sincHud(); return true;
+  E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0, mediaVisao: (E.medias && E.medias.visaom) || 0 }; sincHud(); return true;
 }
 async function passo() {
   if (E.exemplo) return;
@@ -258,7 +275,8 @@ ipcMain.handle('procurar', async (_, t) => {
   const [s, r, h] = await Promise.all([lcu.tenta('/lol-summoner/v2/summoners/puuid/' + encodeURIComponent(u)), lcu.rank(u), lcu.historico(u, 20)]), l = A.doHistorico(h).filter(x => x.fila); // sem jogos personalizados: são privados
   return { nome: (s && s.gameName) || n, tag: (s && s.tagLine) || g, icone: s && s.profileIconId, rank: r && r.queueMap ? { solo: r.queueMap.RANKED_SOLO_5x5 } : null, medias: A.medias(l), campeoes: A.porCampeao(l).slice(0, 8) };
 });
-ipcMain.handle('resumo', (_, id) => { const r = fazResumo(id); enviar(); return r; });
+ipcMain.handle('resumo', (_, id) => { const r = fazResumo(id); enviar(); verOuro(); return r; });
+ipcMain.handle('fps', async () => naPartida ? null : Fps.juntar(await Fps.ler(lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends')));
 ipcMain.handle('cfg', async (_, m) => {
   const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();

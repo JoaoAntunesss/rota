@@ -9,6 +9,7 @@
   .ob{display:flex;align-items:center;gap:7px}
   .gl{width:19px;height:19px;flex:none;fill:#c6cede}
   .o-dragao{fill:#ff9350}.o-anciao{fill:#8fd8ff}.o-barao{fill:#b98bff}.o-arauto{fill:#8e9bff}.o-larvas{fill:#c59bff}.o-inibidor{fill:#ff8394}.o-selva{fill:#7fd685}.o-caranguejo{fill:#5fd6c8}.o-onda{fill:#e2c98a}
+  .ef{margin:-2px -6px 0;padding:3px 8px;border-radius:4px}.ef em{color:inherit}.ef b{color:inherit}.nosso{background:#4fd39b26;color:#7be7b6}.deles{background:#f2706b2e;color:#ff9a95}
   .ja{color:#ffcb52}
   .la,.g{color:#5fe0a6}
   .p{color:#ff8078}

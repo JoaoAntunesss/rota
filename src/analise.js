@@ -82,7 +82,15 @@ function objetivos(t, evs, equipaDe, modo = 'CLASSIC') {
   }
   if (!rapido) { const p = INICIO.find(x => x[2] > t); if (p) l.push({ id: p[0], nome: p[1], falta: p[2] - t, inicio: true }); }
   for (const e of evs) if (e.EventName === 'InhibKilled') { const f = e.EventTime + 300 - t; if (f > 0) l.push({ id: 'inibidor', nome: 'Inibidor ' + (/T1|Order/i.test(e.InhibKilled || '') ? 'azul' : 'vermelho'), falta: f }); }
+  for (const [ev, id, nome, dura, elder] of [['BaronKill', 'barao', 'Efeito do Barão', 180], ['DragonKill', 'anciao', 'Efeito do Ancião', 150, true]]) { // quanto falta para acabar, e a quem pertence
+    const u = evs.filter(e => e.EventName === ev && (!elder || e.DragonType === 'Elder')).pop(), de = u && equipaDe(u.KillerName), f = u ? u.EventTime + dura - t : 0; if (de && f > 0) l.push({ id, nome, falta: f, efeito: de });
+  }
   return l.sort((a, b) => a.falta - b.falta);
+}
+// Diferença de ouro entre as equipas em cada minuto, do ponto de vista da equipa indicada (100 ou 200).
+function ouroTempo(j, equipa) {
+  const l = ((j && j.frames) || []).map(f => Object.entries(f.participantFrames || {}).reduce((s, [k, p]) => s + ((p.participantId || +k) <= 5 ? 1 : -1) * (p.totalGold || 0), 0));
+  return l.length > 4 ? l.map(x => equipa === 200 ? -x : x) : null;
 }
 function aoVivo(v, dados, plano) {
   const t = v.gameData.gameTime, idp = p => p.riotId || p.summonerName, porChave = Object.fromEntries(dados.campeoes.map(c => [c.chave.toLowerCase(), c]));
@@ -102,11 +110,11 @@ function aoVivo(v, dados, plano) {
   const sr = v.gameData.mapNumber === 11 && RIFT.includes(v.gameData.gameMode), evs = (v.events && v.events.Events) || [], dr = dragoes(evs, nomeEq);
   const rival = eu.rota && js.find(p => p.equipa !== eu.equipa && p.rota === eu.rota);
   const ab = v.activePlayer.abilities || {}, sk = Object.fromEntries(['Q', 'W', 'E', 'R'].map(k => [k, (ab[k] || {}).abilityLevel || 0]));
-  return { t, modo: v.gameData.gameMode, sr, sk, eu: { ...eu, ouro, csm: eu.cs / Math.max(1, t / 60), part: kE ? Math.round((eu.k + eu.a) / kE * 100) : 0 }, jogadores: js, difItens: soma(eu.equipa, p => p.valor) - soma(outro, p => p.valor), abates: [kE, soma(outro, p => p.k)], dragoes: sr ? [dr[eu.equipa] || 0, dr[outro] || 0] : null, rival: rival ? { campeao: rival.campeao, dif: eu.valor - rival.valor, cs: eu.cs - rival.cs } : null, objetivos: sr ? objetivos(t, evs, nomeEq, v.gameData.gameMode) : [], prox };
+  return { t, modo: v.gameData.gameMode, sr, sk, eu: { ...eu, ouro, csm: eu.cs / Math.max(1, t / 60), part: kE ? Math.round((eu.k + eu.a) / kE * 100) : 0 }, jogadores: js, difItens: soma(eu.equipa, p => p.valor) - soma(outro, p => p.valor), abates: [kE, soma(outro, p => p.k)], dragoes: sr ? [dr[eu.equipa] || 0, dr[outro] || 0] : null, rival: rival ? { campeao: rival.campeao, dif: eu.valor - rival.valor, cs: eu.cs - rival.cs } : null, objetivos: sr ? objetivos(t, evs, nomeEq, v.gameData.gameMode).map(o => o.efeito ? { ...o, efeito: o.efeito === eu.equipa ? 'nosso' : 'deles' } : o) : [], prox };
 }
 // Só a ordem fixa da build: a Riot não deixa que uma app decida pela pessoa durante o jogo.
 function habilidade(h) {
   if (!h.max.length && !h.ordem.length) return null;
   return { max: h.max, ordem: h.ordem };
 }
-module.exports = { habilidade, participante, doHistorico, medias, porCampeao, etiquetas, resumo, builds, aoVivo, objetivos };
+module.exports = { habilidade, participante, doHistorico, medias, porCampeao, etiquetas, resumo, builds, aoVivo, objetivos, ouroTempo };
