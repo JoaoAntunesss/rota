@@ -23,5 +23,9 @@ function gente(jogos, eu) {
   for (const j of Object.values(jogos)) { const e = j.find(p => p.puuid === eu); if (!e) continue; for (const p of j) if (p !== e && p.nome) { const o = (p.equipa === e.equipa ? al : ri), x = o[p.nome + '#' + p.tag] ||= { nome: p.nome, tag: p.tag, n: 0, v: 0 }; x.n++; if (e.ganhou) x.v++; } }
   const f = o => Object.values(o).filter(x => x.n >= 2).sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 6); return { aliados: f(al), rivais: f(ri) };
 }
+function contra(jogos, eu) { // o campeão que esteve na minha rota, do outro lado
+  const m = {}; for (const j of Object.values(jogos)) { const e = j.find(p => p.puuid === eu); if (!e || !e.rota) continue; const r = j.find(p => p.equipa !== e.equipa && p.rota === e.rota); if (!r) continue; const x = m[r.campeao] ||= { campeao: r.campeao, n: 0, v: 0 }; x.n++; if (e.ganhou) x.v++; }
+  return Object.values(m).filter(x => x.n >= 2).sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 6);
+}
 const serie = l => l.slice(0, 30).reverse().map(p => ({ jogo: p.jogo, campeao: p.campeao, ganhou: p.ganhou, kda: (p.k + p.a) / Math.max(1, p.d), csm: p.cs / p.min, visaom: p.visao / p.min, danom: p.dano / p.min }));
-module.exports = { registarLP, sessao, porRota, gente, serie, total };
+module.exports = { registarLP, sessao, porRota, gente, contra, serie, total };

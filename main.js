@@ -90,7 +90,7 @@ async function carregarEu() {
 }
 function fazTracker() {
   const eu = E.eu.puuid, vis = new Set(E.historico.map(p => p.jogo)), velhos = Object.values(jogos).map(j => j.find(p => p.puuid === eu)).filter(p => p && !p.curto && !vis.has(p.jogo)), l = [...E.historico, ...velhos].sort((a, b) => b.quando - a.quando), lp = lps[eu] || [];
-  E.tracker = { sessao: T.sessao(l, lp), serie: T.serie(l), lp: lp.slice(-40), rotas: T.porRota(l), campeoes: A.porCampeao(l).slice(0, 8), ...T.gente(jogos, eu) };
+  E.tracker = { sessao: T.sessao(l, lp), serie: T.serie(l), lp: lp.slice(-40), rotas: T.porRota(l), campeoes: A.porCampeao(l).slice(0, 8), ...T.gente(jogos, eu), contra: T.contra(jogos, eu) };
 }
 // Com o cliente fechado mostra-se a última conta, do que ficou neste PC.
 function restaurar() { const u = ler('ultimo.json', null); if (!u || !u.eu) return; Object.assign(E, u, { guardado: true }); puuid = u.eu.puuid; fazTracker(); if (E.historico[0]) fazResumo(E.historico[0].jogo); }
@@ -148,7 +148,7 @@ async function verSelecao() {
 }
 const fichaDe = async (u, campeao) => {
   const [r, h] = await Promise.all([lcu.rank(u), lcu.historico(u, 10)]), l = A.doHistorico(h).filter(x => x.fila).slice(0, 10), q = r && r.queueMap && r.queueMap.RANKED_SOLO_5x5, c = l.filter(x => x.campeao === campeao);
-  return { ficha: { rank: q && q.tier && q.tier !== 'NONE' ? { tier: q.tier, div: q.division, lp: q.leaguePoints, v: q.wins, d: q.losses } : null, medias: A.medias(l), etiquetas: A.etiquetas(l, campeao), recentes: l.map(x => x.ganhou), com: { n: c.length, v: c.filter(x => x.ganhou).length } }, jogos: l.map(x => [x.jogo, x.equipa]) };
+  return { ficha: { rank: q && q.tier && q.tier !== 'NONE' ? { tier: q.tier, div: q.division, lp: q.leaguePoints, v: q.wins, d: q.losses } : null, medias: A.medias(l), etiquetas: A.etiquetas(l, campeao), antes: q && q.previousSeasonEndTier && q.previousSeasonEndTier !== 'NONE' ? q.previousSeasonEndTier : '', recentes: l.map(x => x.ganhou), com: { n: c.length, v: c.filter(x => x.ganhou).length } }, jogos: l.map(x => [x.jogo, x.equipa]) };
 };
 // ---- ecrã de carregamento ----
 // Os dez jogadores enquanto o jogo carrega, sem nomes. Quem o cliente não identifica fica como escondido.

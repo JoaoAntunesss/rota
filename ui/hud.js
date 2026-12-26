@@ -1,7 +1,7 @@
 function lado(p, inv, v) {
   const o = X.olheiro[p.id] || {}, r = o.rank, et = (o.etiquetas || [])[0];
   const mm = `<div class="mm"><b>${o.anonimo ? 'Anónimo' : nm(p.nome)}</b> <span class="s">${o.anonimo ? '' : r ? rk(r.tier, r.div) + `, ${pcV(r.v, r.v + r.d)}%` : p.bot ? 'Bot' : 'Sem rank'}</span>${et ? `<div class="et ${et.bom === true ? 'g' : et.bom === false ? 'p' : ''}">${esc(et.t)}</div>` : ''}<div class="its">${p.itens.map(i => iImg(i)).join('')}</div></div>`, nn = `<div class="n"><b style="font-size:16px">${p.k}/${p.d}/${p.a}</b><br><span class="s">${p.cs} CS</span></div>`;
-  return `<div class="j ${inv ? 'i' : ''}">${inv ? nn + mm + cImg(p.campeao) : cImg(p.campeao) + mm + nn}</div>`;
+  const em = emb(r && r.tier); return `<div class="j ${inv ? 'i' : ''}">${inv ? em + nn + mm + cImg(p.campeao) : cImg(p.campeao) + mm + nn + em}</div>`;
 }
 const trocasQ = () => { const b = X.builds; return b && b.l.length > 1 ? `<div class="trq"><div><b>Trocar de build</b><kbd>${tecla(X.cfg.atalhos.build)}</kbd></div>${b.l.map((x, i) => `<div class="${b.i === i ? 'on' : ''}">${rImg(x.runa.runas[0], 'kr')}<span><b>${rotaTroca(x)}</b> <span class="s">${x.uso != null ? pct(x.uso) : ''}</span><span class="its">${x.plano.map(i => iImg(i)).join('')}</span></span></div>`).join('')}</div>` : ''; };
 const teus = v => { const x = (n, a, m, c) => `<div><span class="s">${n}</span><b class="${m ? cls(Math.round((a - m) * 20)) : ''}">${num(a, c)}</b>${m ? `<span class="s">média ${num(m, c)}</span>` : ''}</div>`, min = Math.max(1, v.t / 60);

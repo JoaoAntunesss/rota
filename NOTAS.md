@@ -7,3 +7,6 @@
 - No resumo do jogo, um gráfico do ouro da tua equipa ao longo da partida.
 - Nas Definições, os FPS que o teu PC fez em cada modo de ecrã, lidos do registo do próprio LoL.
 - Podes esconder a barra e ficar só com o quadro, que abre com a tecla.
+- Os ranks aparecem com os emblemas do LoL no perfil, no carregamento e no quadro, e vês o rank da temporada passada quando era diferente.
+- O quadro dos dez jogadores ficou mais limpo.
+- No Tracker, os teus resultados contra cada campeão que apanhas na tua rota.
