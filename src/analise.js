@@ -87,6 +87,13 @@ function objetivos(t, evs, equipaDe, modo = 'CLASSIC') {
   }
   return l.sort((a, b) => a.falta - b.falta);
 }
+// Quem está a jogar junto: dois da mesma equipa que estiveram do mesmo lado em pelo menos dois dos jogos recentes.
+function juntos(l) { // l: [{ equipa, jogos: [[id, equipa]] }]; devolve o número do grupo de cada um, ou 0
+  const g = l.map((_, i) => i), raiz = i => g[i] === i ? i : raiz(g[i]);
+  for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) if (l[a].equipa === l[b].equipa) { const m = new Map(l[a].jogos); if (l[b].jogos.filter(([id, e]) => m.get(id) === e).length >= 2) g[raiz(b)] = raiz(a); }
+  const n = {}; let c = 0; for (let i = 0; i < l.length; i++) (n[raiz(i)] ||= []).push(i);
+  const r = l.map(() => 0); for (const x of Object.values(n)) if (x.length > 1) { c++; for (const i of x) r[i] = c; } return r;
+}
 // Diferença de ouro entre as equipas em cada minuto, do ponto de vista da equipa indicada (100 ou 200).
 function ouroTempo(j, equipa) {
   const l = ((j && j.frames) || []).map(f => Object.entries(f.participantFrames || {}).reduce((s, [k, p]) => s + ((p.participantId || +k) <= 5 ? 1 : -1) * (p.totalGold || 0), 0));
@@ -117,4 +124,4 @@ function habilidade(h) {
   if (!h.max.length && !h.ordem.length) return null;
   return { max: h.max, ordem: h.ordem };
 }
-module.exports = { habilidade, participante, doHistorico, medias, porCampeao, etiquetas, resumo, builds, aoVivo, objetivos, ouroTempo };
+module.exports = { habilidade, participante, doHistorico, medias, porCampeao, etiquetas, resumo, builds, aoVivo, objetivos, ouroTempo, juntos };

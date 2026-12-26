@@ -1,5 +1,6 @@
 ## AW Runes 0.11.0
 
+- No carregamento, os dez jogadores com o rank, os jogos recentes, como se dão com o campeão e quem está a jogar junto. Por cima do jogo só em Sem Limites; em ecrã inteiro aparece na janela da app.
 - Na seleção, mostra os campeões que costumam ganhar a cada adversário já escolhido para a tua rota.
 - Quanto falta para acabar o efeito do Barão e do Dragão Ancião, e de que equipa é.
 - No quadro dos dez jogadores, os teus números ao lado da tua média: CS, visão, participação e diferença para o teu adversário.

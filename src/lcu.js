@@ -44,6 +44,7 @@ class LCU {
   fase() { return this.p('/lol-gameflow/v1/gameflow-phase'); }
   rank(puuid) { return this.tenta('/lol-ranked/v1/ranked-stats/' + encodeURIComponent(puuid)); }
   async historico(puuid, n = 20) { const h = await this.tenta(`/lol-match-history/v1/products/lol/${encodeURIComponent(puuid)}/matches?begIndex=0&endIndex=${n - 1}`); return (h && h.games && h.games.games) || []; }
+  pessoa(puuid) { return this.tenta('/lol-summoner/v2/summoners/puuid/' + encodeURIComponent(puuid)); }
   jogo(id) { return this.tenta('/lol-match-history/v1/games/' + id); }
   async procurarJogador(nome, tag) { const r = await this.tenta(`/lol-summoner/v1/alias/lookup?gameName=${encodeURIComponent(nome)}&tagLine=${encodeURIComponent(tag)}`); return r && r.puuid; }
   runasRiot(campeao, posicao, mapa) { return this.tenta(`/lol-perks/v1/recommended-pages/champion/${campeao}/position/${posicao || 'NONE'}/map/${mapa || 11}`, []); }
