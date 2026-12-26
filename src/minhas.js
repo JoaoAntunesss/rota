@@ -1,6 +1,6 @@
 // As builds da pessoa: runas, feitiços e itens, guardados só neste PC. Um código em texto serve para as passar a um amigo.
 const fs = require('fs'), path = require('path');
-const FRAGS = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]], PRE = 'ROTA1.', BLOCOS = ['inicio', 'plano', 'extra'], RT = ['', 'TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY', 'ARAM'];
+const FRAGS = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]], PRE = 'AWR1.', BLOCOS = ['inicio', 'plano', 'extra'], RT = ['', 'TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY', 'ARAM'];
 function runasValidas(r, dados) {
   const a = r && dados.estilos.find(s => s.id === r.estilo), b = r && dados.estilos.find(s => s.id === r.segundo); if (!a || !b || a === b || !Array.isArray(r.runas) || r.runas.length !== 9) return false;
   if (!a.filas.every((f, i) => f.some(x => x.id === r.runas[i]))) return false; const l = r.runas.slice(4, 6).map(id => b.filas.findIndex((f, i) => i && f.some(x => x.id === id)));
@@ -23,7 +23,7 @@ class Minhas {
   codigo(id) { const b = this.l.find(i => i.id === id); if (!b) return ''; return PRE + Buffer.from(JSON.stringify([b.campeao, b.rota, b.nome, b.runa.estilo, b.runa.segundo, b.runa.runas, b.feiticos, BLOCOS.map(k => b.itens[k])])).toString('base64url'); }
 }
 function lerCodigo(t, dados) {
-  const m = /ROTA1\.([\w-]{20,3000})/.exec(String(t)); if (!m) return null;
+  const m = /(?:AWR1|ROTA1)\.([\w-]{20,3000})/.exec(String(t)); if (!m) return null;
   try { const [campeao, rota, nome, estilo, segundo, runas, feiticos, it] = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')); return limpar({ campeao, rota, nome, runa: { estilo, segundo, runas }, feiticos, itens: Object.fromEntries(BLOCOS.map((k, i) => [k, it[i]])) }, dados); } catch { return null; }
 }
 module.exports = { Minhas, limpar, lerCodigo, runasValidas, FRAGS };

@@ -50,9 +50,9 @@ class LCU {
 
   // Escreve numa página com o nosso prefixo. Nunca apaga páginas que não sejam nossas.
   async porRunas(nome, r) {
-    const corpo = { name: ('Rota · ' + nome).slice(0, 25), primaryStyleId: r.estilo, subStyleId: r.segundo, selectedPerkIds: r.runas, current: true };
+    const corpo = { name: ('AW Runes · ' + nome).slice(0, 25), primaryStyleId: r.estilo, subStyleId: r.segundo, selectedPerkIds: r.runas, current: true };
     const paginas = await this.p('/lol-perks/v1/pages');
-    const nossa = paginas.find(p => p.isDeletable !== false && String(p.name).startsWith('Rota · '));
+    const nossa = paginas.find(p => p.isDeletable !== false && /^(AW Runes|Rota) · /.test(p.name));
     if (nossa) await this.p('/lol-perks/v1/pages/' + nossa.id, { metodo: 'DELETE' });
     else {
       const inv = await this.tenta('/lol-perks/v1/inventory');

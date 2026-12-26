@@ -9,7 +9,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cor);outline-offset:2px}
 /* menu */
 nav{padding:14px 0 12px;display:flex;flex-direction:column;background:var(--barra);border-right:1px solid var(--linha);position:relative;z-index:6}
-nav .marca{display:grid;justify-items:center;font-size:0;padding:2px 0 18px;-webkit-app-region:drag}nav .marca img{width:34px;height:34px}
+nav .marca{display:grid;justify-items:center;gap:7px;font:700 15px B,sans-serif;padding:2px 0 16px;-webkit-app-region:drag}nav .marca img{width:38px;height:38px}
 nav button[data-p]{display:grid;justify-items:center;gap:5px;padding:11px 0 9px;font-size:12px;font-weight:600;color:var(--suave);position:relative}
 nav button svg{width:21px;height:21px}nav button[data-p]:hover{color:var(--texto)}
 nav button[aria-current=page]{color:var(--texto);background:linear-gradient(90deg,color-mix(in srgb,var(--cor) 22%,transparent),transparent)}nav button[aria-current=page] svg{color:var(--cor)}

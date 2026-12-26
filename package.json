@@ -1,6 +1,6 @@
 {
- "name": "rota",
- "version": "0.8.0",
+ "name": "aw-runes",
+ "version": "0.9.0",
  "description": "Companheiro de League of Legends da AW",
  "main": "main.js",
  "keywords": [],
@@ -10,10 +10,10 @@
   "electron": "^45.8.2",
   "electron-builder": "^26.18.0"
  },
- "productName": "Rota",
+ "productName": "AW Runes",
  "build": {
-  "appId": "pt.awdigital.rota",
-  "productName": "Rota",
+  "appId": "pt.awdigital.awrunes",
+  "productName": "AW Runes",
   "files": [
    "main.js",
    "preload.js",
@@ -28,6 +28,7 @@
    "en-US"
   ],
   "compression": "maximum",
+  "copyright": "Copyright © 2026 AW",
   "win": {
    "target": [
     "dir"

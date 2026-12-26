@@ -2,14 +2,20 @@ const { app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Me
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
 if (process.env.ROTA_PASTA) app.setPath('userData', process.env.ROTA_PASTA);
+else { // até à 0.8 a app chamava-se Rota: traz de lá as definições, builds e jogos
+  const n = app.getPath('userData'), v = path.join(path.dirname(n), 'Rota'); app.setPath('userData', n);
+  if (!fs.existsSync(path.join(n, 'definicoes.json')) && fs.existsSync(path.join(v, 'definicoes.json'))) for (const f of ['definicoes.json', 'minhas.json', 'jogos.json', 'lp.json', 'ultimo.json', 'builds.json', 'janela.json', 'temas']) try { fs.cpSync(path.join(v, f), path.join(n, f), { recursive: true }); } catch {}
+}
 if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 8, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 2, mini: false, dicas: 0, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
+const CFG = { v: 8, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'pt', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 2, mini: false, dicas: 0, ecraVisto: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
 if (lidas.tema && lidas.v !== 8) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
 cfg.blocos = Object.fromEntries(Object.keys(CFG.blocos).map(k => [k, cfg.blocos[k] ?? CFG.blocos[k]])); cfg.atalhos = { ...CFG.atalhos, ...cfg.atalhos }; if (cfg.atalhos.painel === 'Control+Shift+D') cfg.atalhos.painel = CFG.atalhos.painel;
+if (!lidas.idioma) cfg.idioma = Object.keys(lidas).length || /^pt/i.test(process.env.ROTA_IDIOMA || app.getPreferredSystemLanguages()[0] || 'en') ? 'pt' : 'en'; // quem já usava a app fica em português
+const { ingles } = require('./ui/ingles.js'), L = t => cfg.idioma === 'en' ? ingles(t) : t;
 const temas = new Temas(PASTA, cfg); for (const k of Object.keys(cfg)) if (!(k in CFG)) delete cfg[k];
 const minhas = new Minhas(PASTA);
 if (cfg.leve) app.disableHardwareAcceleration(); // a placa gráfica fica toda para o jogo
@@ -19,7 +25,7 @@ const builds = new Builds(PASTA), EN = Object.fromEntries(require('./dados/en_GB
 const liso = t => String(t).toLowerCase().replace(/&.*$/, '').replace(/[^a-z0-9]/g, ''), porNome = t => (dados.campeoes.find(c => liso(EN[c.id] || c.nome) === liso(t) || c.chave.toLowerCase() === liso(t)) || {}).id;
 const elo = () => cfg.elo !== 'meu' ? cfg.elo : String((E.rank && E.rank.solo && E.rank.solo.tier !== 'NONE' && E.rank.solo.tier) || 'all').toLowerCase();
 const lcu = new LCU(); let dados, janela, hud, quadro, tabuleiro, tinhaJanela = false, ecras = [], painelAberto = false, ultimoJogo = null;
-const LOGIN = { name: 'Rota', args: ['--escondida'] };
+const LOGIN = { name: 'AW Runes', args: ['--escondida'] };
 // O Windows também deixa desligar isto no Gestor de Tarefas, por isso o que conta é o que ele diz.
 const arranque = sim => {
   if (process.platform !== 'win32' || !app.isPackaged) return; app.setLoginItemSettings({ openAtLogin: false, name: 'pt.awdigital.rota' }); app.setLoginItemSettings({ ...LOGIN, openAtLogin: sim, enabled: sim });
@@ -65,7 +71,7 @@ async function importar(que, id, rota, k) {
   for (const q of faz) try {
     if (q === 'runas') await lcu.porRunas(nomeDe(id), o.runa);
     if (q === 'feiticos') { if (!sel) { if (faz.length > 1) continue; throw new Error('Os feitiços só dão para mudar na seleção de campeões.'); } await lcu.porFeiticos(porOrdem(o.feiticos)); }
-    if (q === 'itens') await lcu.porItens(id, `Rota · ${nomeDe(id)}`, [{ nome: 'Início', itens: o.inicio }, { nome: 'Principais', itens: o.plano }, { nome: 'Conforme o jogo', itens: o.extra }, { nome: 'Botas', itens: g.base.botas }]);
+    if (q === 'itens') await lcu.porItens(id, `AW Runes · ${nomeDe(id)}`, [{ nome: cfg.idioma === 'en' ? 'Starting' : 'Início', itens: o.inicio }, { nome: L('Principais'), itens: o.plano }, { nome: L('Conforme o jogo'), itens: o.extra }, { nome: L('Botas'), itens: g.base.botas }]);
     feitos.push(q);
   } catch (e) { falhas.push(e.message); }
   if (feitos.length) { emUso = { id, k: o.k, plano: o.plano, ordem: o.ordem, max: o.max }; if (E.selecao && E.selecao.id === id) E.selecao.usada = o.k; }
@@ -165,7 +171,7 @@ function abrir(calada) {
   const g = ler('janela.json', {}), cabe = g.b && screen.getAllDisplays().some(d => g.b.x < d.bounds.x + d.bounds.width - 200 && g.b.x + g.b.width > d.bounds.x + 200 && g.b.y >= d.bounds.y - 10 && g.b.y < d.bounds.y + d.bounds.height - 100);
   janela = new BrowserWindow({ width: 1280, height: 800, ...(cabe ? g.b : {}), minWidth: 940, minHeight: 620, show: false, icon: icone, backgroundColor: '#0a0c10', titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#8f9bb5', height: 44 }, webPreferences: pref });
   janela.loadFile('ui/index.html'); if (cabe && g.max) janela.maximize();
-  janela.on('close', () => { gravar('janela.json', { b: janela.getNormalBounds(), max: janela.isMaximized() }); if (!cfg.avisouFecho && tabuleiro && process.platform === 'win32' && !app.saindo) { cfg.avisouFecho = true; guardarCfg(); tabuleiro.displayBalloon({ title: 'A Rota continua aberta', content: 'Está ao lado do relógio, à espera do LoL. Para a fechar, clica nela com o botão direito.', icon: nativeImage.createFromPath(icone) }); } });
+  janela.on('close', () => { gravar('janela.json', { b: janela.getNormalBounds(), max: janela.isMaximized() }); if (!cfg.avisouFecho && tabuleiro && process.platform === 'win32' && !app.saindo) { cfg.avisouFecho = true; guardarCfg(); tabuleiro.displayBalloon({ title: L('O AW Runes continua aberto'), content: L('Está ao lado do relógio, à espera do LoL. Para a fechar, clica nela com o botão direito.'), icon: nativeImage.createFromPath(icone) }); } });
   janela.once('ready-to-show', () => calada === true ? janela.showInactive() : janela.show()); segura(janela);
 }
 const ecra = () => screen.getAllDisplays().find(d => d.id === cfg.ecra) || screen.getPrimaryDisplay();
@@ -231,16 +237,17 @@ ipcMain.handle('cfg', async (_, m) => {
   const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();
   if (cfg.lingua !== lg) { dados = await carregar(PASTA, cfg.lingua); for (const j of [janela, hud, quadro]) if (viva(j)) j.webContents.send('dados', dados); }
+  if ('idioma' in m) menuTab();
   if ('arranque' in m) { arranque(cfg.arranque); lerArranque(); }
   if ('lol' in m) lcu.sessao = null; sincHud(); enviar(); return { mau };
 });
 ipcMain.handle('imagem', async () => { // cria um tema novo a partir de uma imagem da pessoa
-  const r = await dialog.showOpenDialog(janela, { title: 'Escolher imagem para o tema', filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp'] }], properties: ['openFile'] }); if (r.canceled) return;
+  const r = await dialog.showOpenDialog(janela, { title: L('Escolher imagem para o tema'), filters: [{ name: L('Imagens'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }], properties: ['openFile'] }); if (r.canceled) return;
   const t = temas.criar(nativeImage.createFromPath(r.filePaths[0]), path.parse(r.filePaths[0]).name); if (!t) return { erro: 'Não consegui abrir essa imagem.' };
   cfg.tema = 'meu:' + t.id; cfg.cor = ''; guardarCfg(); enviar();
 });
 ipcMain.handle('temaMeu', (_, id, m) => { const t = cfg.meus.find(x => x.id === id); if (!t) return; if (m === null) { temas.tirar(id); if (cfg.tema === 'meu:' + id) cfg.tema = 'aw'; } else if (typeof m === 'string' && m.trim()) t.nome = m.trim().slice(0, 28); guardarCfg(); enviar(); });
-ipcMain.handle('pasta', async () => { const r = await dialog.showOpenDialog(janela, { title: 'Pasta do League of Legends', properties: ['openDirectory'] }); if (!r.canceled) { cfg.lol = r.filePaths[0]; guardarCfg(); lcu.sessao = null; enviar(); } });
+ipcMain.handle('pasta', async () => { const r = await dialog.showOpenDialog(janela, { title: L('Pasta do League of Legends'), properties: ['openDirectory'] }); if (!r.canceled) { cfg.lol = r.filePaths[0]; guardarCfg(); lcu.sessao = null; enviar(); } });
 ipcMain.handle('exemplo', (_, sim) => {
   if (sim) { const x = require('./src/exemplo.js').fazer(dados, A); Object.assign(E, x, { exemplo: true, ligado: false, guardado: false }); jogos = { ...x.jogos }; delete E.jogos; const g = lps; lps = { exemplo: x.lps }; fazTracker(); lps = g; delete E.lps; }
   else { jogos = ler('jogos.json', {}); Object.assign(E, { exemplo: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, selecao: null, vivo: null, olheiro: {}, resumo: null }); painelAberto = false; restaurar(); }
@@ -255,24 +262,26 @@ ipcMain.handle('modoEcra', async (_, m) => {
   if (naPartida || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) return { erro: 'Estás em jogo. Muda no próprio jogo: Esc, Vídeo, Modo de janela.' };
   const ok = await Ecra.mudar(lcu, lcu.pasta || cfg.lol, String(m)); await verEcra(); return ok ? {} : { erro: 'Não consegui mudar. Dentro do jogo: Esc, Vídeo, Modo de janela.' };
 });
-ipcMain.handle('apagar', () => { // tudo o que a Rota guardou sobre contas e jogos; as definições ficam
+ipcMain.handle('apagar', () => { // tudo o que o AW Runes guardou sobre contas e jogos; as definições ficam
   if (E.exemplo) return { erro: 'Sai primeiro do modo de exemplo.' };
   for (const n of ['jogos.json', 'lp.json', 'ultimo.json', 'builds.json']) fs.rmSync(F(n), { force: true });
   jogos = {}; lps = {}; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
 });
+ipcMain.handle('recarregar', e => { setImmediate(() => { if (!e.sender.isDestroyed()) e.sender.reload(); }); }); // ao mudar de idioma
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });
 ipcMain.handle('instalarNova', () => { if (!naPartida && nova.instalar(true)) app.quit(); });
 
+const menuTab = () => { if (tabuleiro) tabuleiro.setContextMenu(Menu.buildFromTemplate([{ label: L('Abrir o AW Runes'), click: () => abrir() }, { label: L('Mostrar ou esconder no jogo'), click: alternarHud }, { label: L('Procurar atualizações'), click: () => { abrir(); if (!naPartida) nova.procurar(); } }, { type: 'separator' }, { label: L('Sair'), click: () => app.quit() }])); };
 app.on('before-quit', () => { app.saindo = true; });
 app.on('second-instance', () => abrir());
 app.on('window-all-closed', () => {});
 app.on('will-quit', () => { globalShortcut.unregisterAll(); if (cfg.atualiza && !naPartida) nova.instalar(false); }); // ao sair, instala o que já estiver descarregado
 app.whenReady().then(async () => {
-  app.setAppUserModelId('pt.awdigital.rota'); Menu.setApplicationMenu(null);
+  app.setAppUserModelId('pt.awdigital.awrunes'); Menu.setApplicationMenu(null);
   dados = await carregar(PASTA, cfg.lingua);
   if (cfg.arranque) arranque(true); // versões antigas abriam a janela no arranque
   lerArranque(); restaurar(); if (!process.argv.includes('--escondida')) abrir();
-  try { tabuleiro = new Tray(icone); tabuleiro.setToolTip('Rota'); tabuleiro.on('click', () => abrir()); tabuleiro.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir a Rota', click: () => abrir() }, { label: 'Mostrar ou esconder no jogo', click: alternarHud }, { label: 'Procurar atualizações', click: () => { abrir(); if (!naPartida) nova.procurar(); } }, { type: 'separator' }, { label: 'Sair', click: () => app.quit() }])); } catch {}
+  try { tabuleiro = new Tray(icone); tabuleiro.setToolTip('AW Runes'); tabuleiro.on('click', () => abrir()); menuTab(); } catch {}
   atalhos(); const vEcras = () => { ecras = screen.getAllDisplays().map((d, i) => ({ id: d.id, nome: `Ecrã ${i + 1}, ${d.size.width} x ${d.size.height}` })); enviar(); }; vEcras(); screen.on('display-added', vEcras); screen.on('display-removed', vEcras);
   ciclo(); setTimeout(verNova, 5000); setInterval(verNova, 6 * 36e5);
 });

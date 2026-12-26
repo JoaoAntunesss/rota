@@ -1,6 +1,6 @@
 // Atualizações pelas Releases do GitHub: descarrega dentro da app, confere o SHA-256 e só depois instala.
 const { net } = require('electron'); const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), { spawn } = require('child_process');
-const REPO = 'JoaoAntunesss/rota', NOME = 'Rota-Instalar.exe';
+const REPO = 'JoaoAntunesss/rota', NOME = 'AW-Runes-Instalar.exe';
 const API = process.env.ROTA_GH || 'https://api.github.com', LIGA = process.env.ROTA_GH ? process.env.ROTA_GH + '/' : `https://github.com/${REPO}/releases/download/`;
 const maior = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 class Atualizar {
@@ -19,7 +19,7 @@ class Atualizar {
     } catch (e) { this.muda(this.ctl.signal.aborted ? { estado: 'parado' } : { estado: 'falhou', erro: e.message.startsWith('net::') ? 'Sem ligação à Internet.' : e.message }); }
   }
   async baixar(a, v, soma) {
-    fs.mkdirSync(this.pasta, { recursive: true }); const f = path.join(this.pasta, `Rota-${v}.exe`), h = createHash('sha256');
+    fs.mkdirSync(this.pasta, { recursive: true }); const f = path.join(this.pasta, `AW-Runes-${v}.exe`), h = createHash('sha256');
     if (fs.existsSync(f)) { for await (const p of fs.createReadStream(f)) h.update(p); if (h.digest('hex') === soma) { this.ficheiro = f; return this.muda({ estado: 'pronta', versao: v }); } }
     for (const x of fs.readdirSync(this.pasta)) fs.rmSync(path.join(this.pasta, x), { force: true });
     this.muda({ estado: 'baixa', versao: v, feito: 0, total: a.size });

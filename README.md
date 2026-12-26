@@ -1,4 +1,4 @@
-# Rota
+# AW Runes
 
 Companheiro de League of Legends para Windows: builds, runas, tracker e uma sobreposição leve durante o jogo.
 
@@ -13,7 +13,7 @@ Companheiro de League of Legends para Windows: builds, runas, tracker e uma sobr
 
 ## Atualizações
 
-A app vê a última Release, descarrega `Rota-Instalar.exe` com barra de progresso, confere o SHA-256 e instala quando a pessoa carrega em "Reiniciar e atualizar" ou fecha a app. Nunca descarrega durante um jogo.
+A app vê a última Release, descarrega `AW-Runes-Instalar.exe` com barra de progresso, confere o SHA-256 e instala quando a pessoa carrega em "Reiniciar e atualizar" ou fecha a app. Nunca descarrega durante um jogo.
 
 Para lançar: subir `version` no `package.json`, escrever o `NOTAS.md` e enviar para `main`. O GitHub Actions constrói, testa num Windows e publica a Release.
 
@@ -24,4 +24,4 @@ npm ci
 npx electron .
 ```
 
-Rota isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+AW Runes isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

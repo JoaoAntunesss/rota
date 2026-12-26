@@ -1,5 +1,7 @@
 let D, X = {}; const $ = s => document.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Os nomes das pessoas levam um sinal invisível para nunca serem traduzidos.
+const nm = t => esc(t) + '\u2060', emIngles = () => !!(X.cfg && X.cfg.idioma === 'en'), tr = t => emIngles() ? ingles(t) : t;
 const num = (x, c = 1) => (+x || 0).toFixed(c).replace('.', ','), mil = x => Math.abs(x) >= 1000 ? num(x / 1000) + ' mil' : String(Math.round(x));
 const rel = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const camp = id => D.campeoes.find(c => c.id === id) || { nome: 'Campeão', chave: '' };
@@ -22,7 +24,7 @@ const eImg = (id, k = '') => { const s = D.estilos.find(x => x.id === id); retur
 const fImg = (id, k = 'ft') => D.feiticos[id] ? `<img class="${k}" src="${D.cdn}spell/${D.feiticos[id].img}.png" alt="${esc(D.feiticos[id].nome)}" title="${esc(D.feiticos[id].nome)}">` : '';
 const arte = id => { const c = camp(id); return c.chave ? `url("${D.runasCdn}champion/splash/${c.chave}_0.jpg")` : 'none'; };
 function tema(cfg) {
-  const r = document.documentElement, meu = /^meu:/.test(cfg.tema) && (cfg.meus || []).find(t => 'meu:' + t.id === cfg.tema); r.dataset.tema = meu && cfg.imagem ? 'meu' : /^meu/.test(cfg.tema) ? 'aw' : cfg.tema;
+  document.documentElement.lang = cfg.idioma === 'en' ? 'en' : 'pt-PT'; const r = document.documentElement, meu = /^meu:/.test(cfg.tema) && (cfg.meus || []).find(t => 'meu:' + t.id === cfg.tema); r.dataset.tema = meu && cfg.imagem ? 'meu' : /^meu/.test(cfg.tema) ? 'aw' : cfg.tema;
   r.style.setProperty('--minha', cfg.imagem ? `url("${cfg.imagem}")` : 'none'); const cor = cfg.cor || (meu && meu.cor);
   if (cor) { const l = [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)); r.style.setProperty('--cor', cor); r.style.setProperty('--sobre', l[0] * .3 + l[1] * .59 + l[2] * .11 > 140 ? '#14161c' : '#fff'); } else { r.style.removeProperty('--cor'); r.style.removeProperty('--sobre'); }
 }
