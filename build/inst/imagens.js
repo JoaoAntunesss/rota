@@ -1,0 +1,18 @@
+// Desenha as imagens do instalador (precisa do Chrome e do ImageMagick): node build/inst/imagens.js
+const { chromium } = require(process.env.PW || 'playwright'), { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
+const T = { pt: ['Builds e runas para o League of Legends', 'Instalar', 'A instalar', 'Desenvolvido por João Antunes'], en: ['Builds and runes for League of Legends', 'Install', 'Installing', 'Developed by João Antunes'] };
+const f = n => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, '../../ui/fonts', n)).toString('base64'), svg = fs.readFileSync(path.join(__dirname, '../icon.svg'), 'utf8');
+// marca de fundo: só o traço do logótipo, em azul
+const marca = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 14 48 38"><path d="M11 47L23 18l12 28 5.500-13L46 46l7.500-28" fill="none" stroke="#86a4ff" stroke-width="5.600" stroke-miterlimit="8"/><path d="M23 33.500l4 5-4 5-4-5z" fill="#86a4ff"/></svg>';
+const css = `@font-face{font-family:B;src:url(${f('barlow-condensed-latin-700-normal.woff2')})}@font-face{font-family:S;src:url(${f('schibsted-grotesk-latin-wght-normal.woff2')});font-weight:400 900}*{margin:0;box-sizing:border-box}body{background:#0a0c10;color:#eef1f7;font-family:S;-webkit-font-smoothing:antialiased}
+.w{position:relative;width:640px;height:400px;overflow:hidden;background:radial-gradient(420px 300px at 88% 6%,#2f4be0 0,#1b2a80 34%,transparent 74%),#0a0c10}.g{position:absolute;right:-70px;top:14px;width:330px;opacity:.2}.l{position:absolute;left:44px;top:44px;width:64px;height:64px}
+h1{position:absolute;left:44px;top:132px;font:700 64px/1 B}p{position:absolute;left:44px;top:206px;font-size:17px;color:#b6bfd2}.d{position:absolute;left:44px;bottom:26px;top:auto;font-size:13px;color:#98a2b6}.i{position:absolute;left:44px;top:268px;font-size:15px;font-weight:600}
+.b{width:176px;height:50px;border-radius:0;background:#4d7dff;color:#fff;font-weight:700;font-size:18px;display:grid;place-items:center}.x{width:44px;height:36px;display:grid;place-items:center;overflow:hidden}`;
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
+  for (const e of [100, 125, 150, 200]) { const g = await b.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: e / 100 }); const foto = async (html, sel, nome) => { await g.setContent(`<style>${css}</style>${html}`); await g.evaluate(() => document.fonts.ready); await g.waitForTimeout(80); const p = path.join(__dirname, nome); await g.locator(sel).screenshot({ path: p + '.png' }); execFileSync('convert', [p + '.png', '-alpha', 'off', '-type', 'TrueColor', 'BMP3:' + p + '.bmp']); fs.unlinkSync(p + '.png'); };
+    for (const [l, [sub, ins, ai, dev]] of Object.entries(T)) { const fundo = x => `<div class="w"><div class="g">${marca}</div><div class="l">${svg}</div><h1>AW Runes</h1><p>${sub}</p>${x}<div class="d">${dev}</div></div>`; await foto(fundo(''), '.w', `a_${l}_${e}`); await foto(fundo(`<div class="i">${ai}</div>`), '.w', `b_${l}_${e}`); await foto(`<div class="b">${ins}</div>`, '.b', `i_${l}_${e}`); }
+    // o X é recortado do próprio fundo, para não se notar a caixa
+    await foto(`<div class="w" style="background:none"><div style="position:absolute;right:0;top:0" class="x" id="x"><div class="w" style="position:absolute;right:0;top:0;width:640px"><div class="g">${marca}</div></div><svg style="position:relative" width="14" height="14" viewBox="0 0 14 14" stroke="#fff" stroke-width="1.6"><path d="M1 1l12 12M13 1L1 13"/></svg></div></div>`, '#x', `x_${e}`); await g.close(); }
+  await b.close();
+})();

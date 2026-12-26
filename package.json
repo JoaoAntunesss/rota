@@ -4,7 +4,7 @@
  "description": "Companheiro de League of Legends da AW",
  "main": "main.js",
  "keywords": [],
- "author": "AW",
+ "author": "João Antunes",
  "license": "UNLICENSED",
  "devDependencies": {
   "electron": "^45.8.2",
@@ -28,7 +28,7 @@
    "en-US"
   ],
   "compression": "maximum",
-  "copyright": "Copyright © 2026 AW",
+  "copyright": "© 2026 João Antunes",
   "win": {
    "target": [
     "dir"
