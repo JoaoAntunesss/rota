@@ -148,11 +148,14 @@ Function Progresso
   ShowWindow $0 0
   GetDlgItem $0 $D 1027
   ShowWindow $0 0
+  GetDlgItem $0 $D 1031 ; ícone de origem
+  ShowWindow $0 0
   GetDlgItem $0 $D 1016
   ShowWindow $0 0
   GetDlgItem $0 $D 1004
   System::Call 'uxtheme::SetWindowTheme(p r0, w " ", w " ")'
   System::Call 'user32::SetWindowLong(p r0, i -20, i 0)'
+  System::Call 'user32::SetWindowLong(p r0, i -16, i 0x50000001)' ; barra contínua
   SendMessage $0 0x409 0 0xFF7D4D ; cor da barra (BGR)
   SendMessage $0 0x2001 0 0x3A2620 ; fundo da barra
   ${px} $T1 44
