@@ -101,7 +101,7 @@ const rels = {};
 async function relatorio(id) {
   if (!rels[id] && lcu.sessao && !E.exemplo && !naPartida) { const j = await lcu.tenta('/lol-match-history/v1/games/' + id); if (j && (j.participants || []).length > 1) rels[id] = { l: doJogo(j), eq: A.equipas(j) }; }
   const r = !E.exemplo && rels[id] || (jogos[id] && { l: jogos[id], eq: {} }); if (!r) return null; const n = A.notas(r.l);
-  return { l: r.l.map((p, i) => ({ ...p, ...n[i], puuid: undefined, eu: !!(E.eu && p.puuid === E.eu.puuid) })), eq: r.eq };
+  return { l: r.l.map((p, i) => { const eu = !!(E.eu && p.puuid === E.eu.puuid), x = n[i] || {}; return { ...p, ...(eu ? x : { mvp: x.mvp, ace: x.ace }), puuid: undefined, eu }; }), eq: r.eq };
 }
 async function atualizar() {
   E.guardado = false;

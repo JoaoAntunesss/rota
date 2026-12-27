@@ -22,14 +22,14 @@ function porCampeao(l) {
   const m = {}; for (const p of l) (m[p.campeao] ||= []).push(p);
   return Object.entries(m).map(([c, x]) => ({ campeao: +c, ...medias(x) })).sort((a, b) => b.n - a.n || b.vitorias - a.vitorias);
 }
+// Regras da Riot: destacar o que é bom pode-se, dar má imagem de outro jogador não. Por isso não há séries de derrotas nem "nunca joga isto".
 function etiquetas(l, campeao) {
   const e = []; if (!l.length) return e;
   let s = 1; while (s < l.length && l[s].ganhou === l[0].ganhou) s++;
-  if (s >= 3) e.push({ t: `${s} ${l[0].ganhou ? 'vitórias' : 'derrotas'} seguidas`, bom: l[0].ganhou });
+  if (s >= 3 && l[0].ganhou) e.push({ t: `${s} vitórias seguidas`, bom: true });
   const c = l.filter(p => p.campeao === campeao);
   if (c.length >= Math.max(4, l.length * .4)) e.push({ t: 'Joga muito este campeão', bom: true });
-  else if (!c.length && l.length >= 8) e.push({ t: `Sem este campeão nos últimos ${l.length}` });
-  else if (c.length) e.push({ t: `${c.filter(p => p.ganhou).length} de ${c.length} ganhos com ele` });
+  else if (c.length) e.push({ t: `${c.length} ${c.length === 1 ? 'jogo recente' : 'jogos recentes'} com ele` });
   return e;
 }
 function resumo(p, outros, todos) {
