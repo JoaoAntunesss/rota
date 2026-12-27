@@ -2,6 +2,8 @@ name: Dados por rank
 # Junta jogos com a chave da AW (segredo RIOT_KEY) e guarda só totais.
 # Enquanto a variável PUBLICAR_DADOS não for "sim", nada sai daqui: fica na cache deste repositório.
 on:
+  push:
+    branches: [dados-teste]
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
@@ -28,7 +30,7 @@ jobs:
       - if: steps.chave.outputs.tem == 'sim'
         env:
           RIOT_KEY: ${{ secrets.RIOT_KEY }}
-          MINUTOS: ${{ inputs.minutos || '25' }}
+          MINUTOS: ${{ inputs.minutos || '8' }}
           ROTA_RITMO: ${{ vars.RITMO_MS || '2400' }}
           ROTA_MAX_DIA: ${{ vars.MAX_DIA || '600' }}
         run: node servidor/recolher.js estado saida "$MINUTOS"
