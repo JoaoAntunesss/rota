@@ -1,4 +1,4 @@
-const { powerMonitor, app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
+const { powerMonitor, Notification, app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
 const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco();
@@ -213,6 +213,7 @@ async function passo() {
   const antes = E.ligado; if (!lcu.sessao) lcu.procurar(cfg.lol);
   if (lcu.sessao) try { E.fase = await lcu.fase() || 'None'; E.ligado = true; if (!antes || !E.eu) { if (!antes && cfg.abreLol && !viva(janela) && !naPartida) abrir(true); await carregarEu(); verEcra().catch(() => {}); } }
   catch (e) { if (!e.codigo) { lcu.sessao = null; E.ligado = false; E.fase = 'None'; } } else E.ligado = false;
+  if (antes !== E.ligado) atalhos(); // a tecla do Focus mode também serve com o cliente aberto
   if (E.ligado && E.fase === 'ChampSelect') await verSelecao(); else { E.selecao = null; autoFeito = preparado = 0; if (E.fase === 'Lobby') emUso = null; }
   if (E.ligado && cfg.carga && !naPartida && ['GameStart', 'InProgress'].includes(E.fase)) verCarga().catch(() => {}); else if (!naPartida && !['GameStart', 'InProgress', 'Reconnect'].includes(E.fase)) { fimCarga(); fichasCarga = {}; if (viva(quadro)) sincHud(); }
   const vivo = !naPartida && (!E.ligado || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) && await verVivo();
@@ -273,11 +274,11 @@ const SITIOS = [{ x: 50, y: .6 }, { x: 99.6, y: 8 }, { x: 99.6, y: 66 }, { x: .4
 const mudarCanto = () => { const i = SITIOS.findIndex(s => s.x === cfg.pos.x && s.y === cfg.pos.y); cfg.pos = SITIOS[(i + 1) % SITIOS.length]; guardarCfg(); sincHud(); enviar(); };
 const alternarJanela = () => { if (viva(janela) && janela.isVisible() && janela.isFocused()) janela.close(); else abrir(); };
 // As teclas do jogo só ficam presas durante uma partida; fora dela continuam livres para os outros programas.
-const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar(), foco: () => { if (!naPartida) return; if (foco.ligado) sairFoco(); else entrarFoco(true); enviar(); } }; let presas = false;
+const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar(), foco: () => porFoco(!cfg.foco, true) }; let presas = false;
 function atalhos() {
   globalShortcut.unregisterAll(); const mau = []; presas = !!(E.vivo || querCarga());
   for (const [k, f] of Object.entries(TECLAS)) { let ok = false; try { ok = globalShortcut.register(cfg.atalhos[k], f); } catch {} if (!ok) mau.push(k); }
-  if (!presas) for (const k in TECLAS) if (!mau.includes(k)) globalShortcut.unregister(cfg.atalhos[k]);
+  if (!presas) for (const k in TECLAS) if (!mau.includes(k) && !(k === 'foco' && E.ligado)) globalShortcut.unregister(cfg.atalhos[k]);
   return mau;
 }
 // Um jogo em ecrã inteiro volta a pôr-se em primeiro; a sobreposição regressa ao topo sem lhe tirar o foco.
@@ -318,14 +319,19 @@ ipcMain.handle('procurar', async (_, t) => {
 ipcMain.handle('resumo', (_, id) => { const r = fazResumo(id); enviar(); verOuro(); return r; });
 // ---- Focus mode e energia ----
 let focoDe = -1; const porEnergia = async () => { if (!cfg.energia || cfg.energiaAntes) return; const a = await Desempenho.energiaMax(); if (a) { cfg.energiaAntes = a; guardarCfg(); if (!naPartida) reporEnergia(); } }, reporEnergia = () => { if (!cfg.energiaAntes) return; Desempenho.porEnergia(cfg.energiaAntes); cfg.energiaAntes = ''; guardarCfg(); };
-function entrarFoco(forca) { if (cfg.foco || forca) { foco.ligar(cfg.focoApps); if (viva(janela) && janela.isVisible()) janela.minimize(); } E.foco = foco.ligado; porEnergia().catch(() => {}); }
+// Um só interruptor: vale já, se houver partida, e para as seguintes.
+function porFoco(v, tecla) {
+  cfg.foco = v; guardarCfg(); if (naPartida) { if (v) entrarFoco(); else sairFoco(); } menuTab(); enviar();
+  if (tecla && !naPartida && Notification.isSupported()) new Notification({ title: 'Focus mode', body: L(v ? 'Ligado. Começa quando a partida começar.' : 'Desligado.'), silent: true, icon: icone }).show();
+}
+function entrarFoco() { if (cfg.foco) { foco.ligar(cfg.focoApps); if (viva(janela) && janela.isVisible()) janela.minimize(); } E.foco = foco.ligado; porEnergia().catch(() => {}); }
 function sairFoco() { foco.desligar(); E.foco = false; if (!naPartida || app.saindo) reporEnergia(); }
 if (cfg.energiaAntes) reporEnergia(); // a app fechou a meio de uma partida
 const lolP = () => lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends';
 ipcMain.handle('desempenho', async (_, m) => { if (m && 'janela' in m) await Desempenho.porJanela(lolP(), !!m.janela); return { janela: await Desempenho.janela(lolP()), bateria: powerMonitor.isOnBatteryPower(), apps: foco.abertas(), pode: !!foco.w }; });
 ipcMain.handle('fps', async () => naPartida ? null : Fps.juntar(await Fps.ler(lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends')));
 ipcMain.handle('cfg', async (_, m) => {
-  const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if (naPartida && 'foco' in m) { if (cfg.foco) entrarFoco(); else sairFoco(); } cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
+  const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if ('foco' in m) porFoco(!!cfg.foco); cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();
   if (cfg.lingua !== lg) { dados = await carregar(PASTA, cfg.lingua); for (const j of [janela, hud, quadro, quizJ]) if (viva(j)) j.webContents.send('dados', dados); }
   if (m.semLimites) verEcra().catch(() => {});
@@ -364,7 +370,7 @@ ipcMain.handle('recarregar', e => { setImmediate(() => { if (!e.sender.isDestroy
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });
 ipcMain.handle('instalarNova', () => { if (!naPartida && nova.instalar(true)) app.quit(); });
 
-const menuTab = () => { if (tabuleiro) tabuleiro.setContextMenu(Menu.buildFromTemplate([{ label: L('Abrir o AW Runes'), click: () => abrir() }, { label: L('Mostrar ou esconder no jogo'), click: alternarHud }, { label: L('Procurar atualizações'), click: () => { abrir(); if (!naPartida) nova.procurar(); } }, { type: 'separator' }, { label: L('Sair'), click: () => app.quit() }])); };
+const menuTab = () => { if (tabuleiro) tabuleiro.setContextMenu(Menu.buildFromTemplate([{ label: L('Abrir o AW Runes'), click: () => abrir() }, { label: L('Mostrar ou esconder no jogo'), click: alternarHud }, { label: 'Focus mode', type: 'checkbox', checked: cfg.foco, click: () => porFoco(!cfg.foco) }, { label: L('Procurar atualizações'), click: () => { abrir(); if (!naPartida) nova.procurar(); } }, { type: 'separator' }, { label: L('Sair'), click: () => app.quit() }])); };
 app.on('before-quit', () => { app.saindo = true; sairFoco(); });
 app.on('second-instance', () => abrir());
 app.on('window-all-closed', () => {});

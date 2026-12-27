@@ -1,4 +1,4 @@
-## AW Runes 0.12.1
+## AW Runes 0.13.0
 
-- FPS: com o LoL em ecrã inteiro, ou só com o quadro, a app já não cria a barra e só pergunta ao jogo de 15 em 15 segundos se a partida ainda dura.
-- O quadro dos dez jogadores atualiza-se assim que o abres.
+- A app já não pergunta nada sobre o ecrã do LoL: adapta-se sozinha ao modo em que ele estiver.
+- Focus mode com um botão sempre à vista na barra lateral e no ícone ao lado do relógio. Ctrl Shift F liga ou desliga sempre que o LoL está aberto.
