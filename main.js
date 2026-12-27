@@ -11,7 +11,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
+const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', folga: 1, quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
 if (lidas.tema && !(lidas.v >= 8)) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
 if (lidas.tema && lidas.v === 8) { cfg.semLimites = false; cfg.ecraVisto = false; if (cfg.ritmo === 2) cfg.ritmo = 5; } // a 0.10.0 mudava o ecrã do LoL sem perguntar, e isso pode baixar os FPS
@@ -159,8 +159,8 @@ async function verCarga() {
   let eqs = [d.teamOne || [], d.teamTwo || []]; if (E.eu && eqs[1].some(p => p.puuid === E.eu.puuid)) eqs.reverse(); // a minha equipa primeiro
   const ordem = Object.keys(ROTA_N), js = eqs.flatMap((l, e) => l.map(p => ({ p, campeao: p.championId || escolha[p.puuid] || 0, rota: R[String(p.selectedPosition || '').toUpperCase()] || '', equipa: e, eu: !!(E.eu && p.puuid === E.eu.puuid) })).sort((a, b) => ordem.indexOf(a.rota) - ordem.indexOf(b.rota)));
   if (js.length < 2 || !js.every(j => j.campeao)) return; const minha = ++nCarga, fichas = {};
-  // o lugar no ecrã do jogo: a equipa azul em cima, pela ordem em que o cliente os dá
-  const cima = new Map([d.teamOne || [], d.teamTwo || []].flatMap((l, f) => l.map((p, i) => [p, [f, i, l.length]])));
+  // o lugar no ecrã do jogo: a equipa azul em cima, e em cada fila topo, selva, meio, atirador e suporte
+  const cima = new Map([d.teamOne || [], d.teamTwo || []].flatMap((l, f) => { const rt = p => ordem.indexOf(R[String(p.selectedPosition || '').toUpperCase()] || ''); return [...l].sort((a, b) => rt(a) - rt(b)).map((p, i) => [p, [f, i, l.length]]); }));
   const lista = js.map(({ p, ...j }) => ({ ...j, lugar: cima.get(p), estado: 'espera', grupo: 0 })), jogosDe = js.map(() => []); E.carga = { j: lista, aberta: true }; sincHud(); enviar();
   for (const [i, { p, campeao }] of js.entries()) {
     if (minha !== nCarga || !E.carga) return; const u = p.puuid && !/^[0-]+$/.test(p.puuid) ? await lcu.pessoa(p.puuid) : null;
@@ -171,6 +171,8 @@ async function verCarga() {
 }
 let fichasCarga = {}; const ROTA_N = { TOP: 1, JUNGLE: 1, MIDDLE: 1, BOTTOM: 1, UTILITY: 1, '': 1 };
 const fimCarga = () => { if (!E.carga) return; E.carga = null; nCarga++; };
+// O jogo já respondeu e diz a rota de cada um: serve para acertar os lugares quando o cliente não a deu.
+function lugaresDe(l, js) { const o = Object.keys(ROTA_N); for (const [f, eq] of ['ORDER', 'CHAOS'].entries()) { const e = l.map((p, i) => ({ r: p.position === 'NONE' ? '' : p.position || '', t: p.team, c: (js[i] || {}).campeao })).filter(p => p.t === eq).sort((a, b) => o.indexOf(a.r) - o.indexOf(b.r)); if (e.some(p => !p.r)) continue; e.forEach((p, i) => { const q = E.carga.j.find(x => x.campeao === p.c && x.lugar && x.lugar[0] === f); if (q) q.lugar = [f, i, e.length]; }); } }
 async function olhar(js) { // rank e jogos recentes de quem o jogo mostra; quem está anónimo fica anónimo
   const minha = ++partida;
   for (const p of js) {
@@ -204,6 +206,7 @@ async function verVivo() {
   if (!naPartida) { naPartida = true; E.ecra = Ecra.ver(lcu.pasta || cfg.lol); nova.parar(); E.olheiro = { ...fichasCarga }; fichasCarga = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); if (emUso && (emUso.rota === 'ARAM') !== (mapa === 12)) emUso = null; usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
     olhar(r.jogadores).catch(() => {}); if ([11, 12].includes(mapa) && r.eu.campeao) prepararTrocas(r.eu.campeao, mapa === 12 ? 'ARAM' : (emUso && emUso.id === r.eu.campeao && emUso.rota) || r.eu.rota).catch(() => {});
     if (cfg.leve && viva(janela)) { tinhaJanela = janela.isVisible() && !janela.isMinimized(); janela.destroy(); janela = null; } }
+  if (E.carga && r.t <= 1) lugaresDe(v.allPlayers, r.jogadores);
   if (r.t > 1) { fimCarga(); if (focoDe !== partida) { focoDe = partida; entrarFoco(); minCliente(); } }
   E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0, mediaVisao: (E.medias && E.medias.visaom) || 0 }; sincHud(); return true;
 }
@@ -245,38 +248,44 @@ function sobre(ficheiro, bounds, opc, pag = 'ui/hud.html') { // janela por cima 
 let tam = { w: 420, h: 44 };
 function lugarHud() { // só do tamanho do que mostra; a posição é uma percentagem do espaço livre
   const b = ecra().bounds, w = Math.min(b.width, tam.w), h = Math.min(b.height, tam.h);
+  if (cfg.forma === 'baixo') { const H = b.height, f = cfg.folga; return { x: b.x + Math.round(b.width / 2 - .0532 * H * f - .331 * H * f - .4 * H), y: b.y + H - h - 3, width: w, height: h }; } // as mesmas medidas de BX, em ui/hudvista.js
   return { x: b.x + Math.round((b.width - w) * cfg.pos.x / 100), y: b.y + Math.round((b.height - h) * cfg.pos.y / 100), width: w, height: h };
 }
 const porBounds = () => { const n = lugarHud(), a = hud.getBounds(); if (['x', 'y', 'width', 'height'].some(k => n[k] !== a[k])) hud.setBounds(n); }; // mexer na janela obriga o Windows a compor o ecrã outra vez
 // Por cima do jogo só em Sem Limites ou em janela: em ecrã inteiro ficaria perdida no ambiente de trabalho.
+// À vista só com o jogo à frente: nem no ambiente de trabalho, nem por cima de outros programas.
+let aFrente = true, minhaFrente = false, ultimaFrente = -1; const jogoFrente = () => { if (app.awFrente !== undefined) return app.awFrente; if (!foco.w || E.exemplo) return true; try { const h = foco.w.frente(); if (!h) return aFrente; if (h !== ultimaFrente) { ultimaFrente = h; aNome = foco.w.quem(h).toLowerCase(); } return aNome === 'league of legends'; } catch { return true; } }; let aNome = '';
+setInterval(() => { if (!E.vivo && !E.carga) return; const a = jogoFrente(), m = !a && viva(janela) && janela.isFocused(); if (a === aFrente && m === minhaFrente) return; aFrente = a; minhaFrente = m; sincHud(); }, 400);
+const mostrarJ = j => { if (!viva(j)) return; if (!aFrente) { if (j.isVisible()) j.hide(); } else if (!j.isVisible()) j.showInactive(); };
 const querCarga = () => cfg.carga && !!E.carga && E.carga.aberta && ['semlimites', 'janela'].includes(E.ecra);
 // Em ecrã inteiro o Windows nunca a mostra: nem se cria.
-const querHud = () => cfg.hud && E.ecra !== 'inteiro' && !painelAberto && !querCarga() && !!E.vivo && (cfg.quando === 'sempre' || !!E.vivo.eu.morto);
+const querHud = () => aFrente && cfg.hud && E.ecra !== 'inteiro' && !painelAberto && !querCarga() && !!E.vivo && (cfg.quando === 'sempre' || !!E.vivo.eu.morto);
 let quizJ = null; const querQuiz = () => cfg.quiz && !!E.carga && E.carga.aberta && ['semlimites', 'janela'].includes(E.ecra);
 function lugarQuiz() { // na margem direita do ecrã de carregamento, ao lado dos quadrados
-  const b = ecra().bounds, w = Math.round(Math.min(330, Math.max(232, (b.width - b.height * 1.28) / 2 - 20))), h = Math.min(560, Math.round(b.height * .62)); return { x: b.x + b.width - w - 10, y: b.y + Math.round((b.height - h) / 2), width: w, height: h };
+  const b = ecra().bounds, w = Math.round(Math.min(330, Math.max(170, (b.width - b.height * 1.3226) / 2 - 18 + b.height * .006))), h = Math.round(Math.min(b.height * .84, w * 3.1)); return { x: b.x + b.width - w - 10, y: b.y + Math.round((b.height - h) / 2), width: w, height: h };
 }
 function sincQuiz() {
-  if (!querQuiz()) { if (viva(quizJ)) quizJ.destroy(); quizJ = null; return; } if (viva(quizJ)) return;
-  const q = quizJ = sobre('quiz', lugarQuiz(), null, 'ui/quiz.html'); q.setIgnoreMouseEvents(false); q.webContents.on('did-finish-load', () => viva(q) && q.showInactive());
+  if (!querQuiz()) { if (viva(quizJ)) quizJ.destroy(); quizJ = null; return; } if (viva(quizJ)) { if (quizJ.pronta) mostrarJ(quizJ); return; }
+  const q = quizJ = sobre('quiz', lugarQuiz(), null, 'ui/quiz.html'); q.setIgnoreMouseEvents(false); q.webContents.on('did-finish-load', () => { if (viva(q)) { q.pronta = true; mostrarJ(q); } });
 }
 function sincHud() {
+  if (E.vivo || E.carga) aFrente = jogoFrente();
   sincQuiz();
-  if (presas !== !!(E.vivo || querCarga())) atalhos(); const qc = querCarga();
+  if (presas !== querTeclas()) atalhos(); const qc = querCarga();
   if (!E.vivo && !qc) { for (const j of [hud, quadro]) if (viva(j)) j.destroy(); hud = quadro = null; return; }
   if (querHud()) { if (!viva(hud)) { hud = sobre('hud', lugarHud()); hud.webContents.on('did-finish-load', () => { if (viva(hud) && querHud()) hud.showInactive(); }); } else { porBounds(); if (!hud.isVisible()) hud.showInactive(); } } else if (viva(hud) && hud.isVisible()) hud.hide();
-  if ((painelAberto || qc) && !viva(quadro)) { const q = quadro = sobre('quadro', ecra().bounds, { query: { quadro: '1' } }); q.webContents.on('did-finish-load', () => viva(q) && q.showInactive()); } else if (!painelAberto && !qc && viva(quadro)) { quadro.destroy(); quadro = null; }
+  if ((painelAberto || qc) && !viva(quadro)) { const q = quadro = sobre('quadro', ecra().bounds, { query: { quadro: '1' } }); q.webContents.on('did-finish-load', () => { if (viva(q)) { q.pronta = true; mostrarJ(q); } }); } else if (!painelAberto && !qc && viva(quadro)) { quadro.destroy(); quadro = null; } else if (viva(quadro) && quadro.pronta) mostrarJ(quadro);
 }
-const alternarPainel = () => { if (querCarga()) { E.carga.aberta = false; sincHud(); return enviar(); } if (!E.vivo) return; painelAberto = !painelAberto; sincHud(); enviar(); if (painelAberto && naPartida) verVivo().then(enviar, () => {}); };
+const alternarPainel = () => { if (E.carga && cfg.carga) { E.carga.aberta = !E.carga.aberta; sincHud(); return enviar(); } if (!E.vivo) return; painelAberto = !painelAberto; sincHud(); enviar(); if (painelAberto && naPartida) verVivo().then(enviar, () => {}); };
 const alternarHud = () => { cfg.hud = !cfg.hud; guardarCfg(); sincHud(); enviar(); };
 const alternarMini = () => { cfg.mini = !cfg.mini; if (!cfg.hud) cfg.hud = true; guardarCfg(); sincHud(); enviar(); };
 const SITIOS = [{ x: 50, y: .6 }, { x: 99.6, y: 8 }, { x: 99.6, y: 66 }, { x: .4, y: 66 }, { x: .4, y: 8 }];
-const mudarCanto = () => { const i = SITIOS.findIndex(s => s.x === cfg.pos.x && s.y === cfg.pos.y); cfg.pos = SITIOS[(i + 1) % SITIOS.length]; guardarCfg(); sincHud(); enviar(); };
+const mudarCanto = () => { if (cfg.forma !== 'coluna') { const a = cfg.forma === 'baixo'; if (a || (cfg.pos.x === SITIOS[0].x && cfg.pos.y === SITIOS[0].y)) { cfg.forma = a ? 'barra' : 'baixo'; if (a) cfg.pos = SITIOS[1]; guardarCfg(); sincHud(); return enviar(); } } const i = SITIOS.findIndex(s => s.x === cfg.pos.x && s.y === cfg.pos.y); cfg.pos = SITIOS[(i + 1) % SITIOS.length]; guardarCfg(); sincHud(); enviar(); };
 const alternarJanela = () => { if (viva(janela) && janela.isVisible() && janela.isFocused()) janela.close(); else abrir(); };
 // As teclas do jogo só ficam presas durante uma partida; fora dela continuam livres para os outros programas.
-const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar(), foco: () => porFoco(!cfg.foco, true) }; let presas = false;
+const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar(), foco: () => porFoco(!cfg.foco, true) }; let presas = false; const querTeclas = () => (!!E.vivo || (!!E.carga && cfg.carga)) && (aFrente || minhaFrente);
 function atalhos() {
-  globalShortcut.unregisterAll(); const mau = []; presas = !!(E.vivo || querCarga());
+  globalShortcut.unregisterAll(); const mau = []; presas = querTeclas();
   for (const [k, f] of Object.entries(TECLAS)) { let ok = false; try { ok = globalShortcut.register(cfg.atalhos[k], f); } catch {} if (!ok) mau.push(k); }
   if (!presas) for (const k in TECLAS) if (!mau.includes(k) && !(k === 'foco' && E.ligado)) globalShortcut.unregister(cfg.atalhos[k]);
   return mau;

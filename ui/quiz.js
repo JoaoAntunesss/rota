@@ -22,4 +22,4 @@ function qClique(e) {
   if (d.qr === undefined || QZ.dei !== null) return; QZ.dei = +d.qr; const ok = QZ.q.r[QZ.dei] === QZ.q.certa, p = X.cfg.quizPontos || { n: 0, ok: 0 }; QZ.n++; if (ok) QZ.ok++; X.cfg.quizPontos = { n: p.n + 1, ok: p.ok + (ok ? 1 : 0) }; window.rota.cfg({ quizPontos: X.cfg.quizPontos }); qDes();
   setTimeout(() => { qNova(); qDes(); }, ok ? 700 : 1700);
 }
-if (document.getElementById('quizj')) (async () => { D = await window.rota.dados(); X = await window.rota.pronto(); tema(X.cfg); quizEm(document.getElementById('quizj')); window.rota.ouvir('dados', d => { D = d; }); })();
+if (document.getElementById('quizj')) (async () => { D = await window.rota.dados(); X = await window.rota.pronto(); tema(X.cfg); document.getElementById('quizj').style.zoom = Math.min(1.4, innerWidth / 236).toFixed(3); quizEm(document.getElementById('quizj')); window.rota.ouvir('dados', d => { D = d; }); })();
