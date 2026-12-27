@@ -206,6 +206,30 @@ Section
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Rota"
     DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Rota"
   semantiga:
+  ; num PC ocupado a app demora a fechar: espera até 30 s que os ficheiros fiquem livres, senão ficavam por substituir
+  StrCpy $R1 0
+  ${DoWhile} $R1 < 60
+    StrCpy $R2 1
+    ${If} ${FileExists} "$INSTDIR\AW Runes.exe"
+      ClearErrors
+      FileOpen $R3 "$INSTDIR\AW Runes.exe" a
+      ${If} ${Errors}
+        StrCpy $R2 0
+      ${Else}
+        FileClose $R3
+      ${EndIf}
+    ${EndIf}
+    ${If} $R2 = 1
+      ${ExitDo}
+    ${EndIf}
+    ${If} $R1 = 10
+      nsExec::Exec 'taskkill /F /IM "AW Runes.exe"'
+      Pop $R3
+    ${EndIf}
+    Sleep 500
+    IntOp $R1 $R1 + 1
+  ${Loop}
+  ClearErrors
   SetOverwrite try
   SetOutPath "$INSTDIR"
   File /r "${RAIZ}${S}dist${S}win-unpacked${S}*.*"
