@@ -1,0 +1,53 @@
+name: Dados por rank
+# Junta jogos com a chave da AW (segredo RIOT_KEY) e guarda só totais.
+# Enquanto a variável PUBLICAR_DADOS não for "sim", nada sai daqui: fica na cache deste repositório.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      minutos: { description: Minutos a juntar, default: '25' }
+permissions:
+  contents: read
+concurrency: dados
+jobs:
+  juntar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: chave
+        env: { RIOT_KEY: '${{ secrets.RIOT_KEY }}' }
+        run: if [ -n "$RIOT_KEY" ]; then echo "tem=sim" >> "$GITHUB_OUTPUT"; else echo "::notice::Falta o segredo RIOT_KEY"; fi
+      - if: steps.chave.outputs.tem == 'sim'
+        uses: actions/cache/restore@v4
+        with: { path: estado, key: 'dados-${{ github.run_id }}', restore-keys: dados- }
+      - if: steps.chave.outputs.tem == 'sim'
+        env:
+          RIOT_KEY: ${{ secrets.RIOT_KEY }}
+          MINUTOS: ${{ inputs.minutos || '25' }}
+          ROTA_RITMO: ${{ vars.RITMO_MS || '2400' }}
+          ROTA_MAX_DIA: ${{ vars.MAX_DIA || '600' }}
+        run: node servidor/recolher.js estado saida "$MINUTOS"
+      - if: always() && steps.chave.outputs.tem == 'sim'
+        uses: actions/cache/save@v4
+        with: { path: estado, key: 'dados-${{ github.run_id }}' }
+      - if: steps.chave.outputs.tem == 'sim' && vars.PUBLICAR_DADOS == 'sim'
+        uses: actions/upload-artifact@v4
+        with: { name: saida, path: saida }
+  publicar:
+    needs: juntar
+    if: vars.PUBLICAR_DADOS == 'sim'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: saida, path: saida }
+      - env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+        run: |
+          cd saida && git init -q -b dados && git add -- *.json
+          git -c user.name='AW Runes' -c user.email='JoaoAntunesss@users.noreply.github.com' commit -qm "Dados por rank"
+          git -c credential.helper='!f() { echo username=x; echo "password=$GH_TOKEN"; }; f' push -qf "https://github.com/$REPO.git" dados

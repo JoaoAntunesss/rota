@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const ZONA = { EUW: ['euw1', 'europe'], EUNE: ['eun1', 'europe'], TR: ['tr1', 'europe'], RU: ['ru', 'europe'], ME: ['me1', 'europe'], NA: ['na1', 'americas'], BR: ['br1', 'americas'], LAN: ['la1', 'americas'], LAS: ['la2', 'americas'], KR: ['kr', 'asia'], JP: ['jp1', 'asia'], OCE: ['oc1', 'sea'], SG: ['sg2', 'sea'], TW: ['tw2', 'sea'], VN: ['vn2', 'sea'] };
 const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'], DIV = ['I', 'II', 'III', 'IV'];
-const ROTAS = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'], RITMO = +process.env.ROTA_RITMO || 2600, MAX_DIA = 600, MAX = 3000; // cerca de 45 pedidos em cada 2 minutos; a Riot deixa 100
+const ROTAS = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'], RITMO = +process.env.ROTA_RITMO || 2600, MAX_DIA = +process.env.ROTA_MAX_DIA || 600, MAX = 3000; // cerca de 45 pedidos em cada 2 minutos; a Riot deixa 100
 const EPICO = l => l[Math.floor(Math.random() * l.length)], versaoDe = v => String(v || '').split('.').slice(0, 2).join('.'), maior = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); return x[0] - y[0] || x[1] - y[1]; };
 const RX = /^RGAPI-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,6 +34,13 @@ function buildsDe(a, id, rota, itens) {
   });
 }
 function mediaDe(a, rota) { const s = a && a.medias[rota]; if (!s || s.n < 100) return null; const o = { n: s.n }; for (const k of ['csm', 'visaom', 'danom', 'ourom', 'd', 'ka']) o[k] = s[k] / s.n; return o; }
+
+// O que se publica de uma amostra: médias e builds já feitas. Sem jogos, sem contas.
+function resumoPublico(a, itens) {
+  const r = (v, c = 3) => Math.round(v * 10 ** c) / 10 ** c, medias = {}, builds = {}; for (const k of ROTAS) { const m = mediaDe(a, k); if (m) medias[k] = Object.fromEntries(Object.entries(m).map(([x, v]) => [x, r(v)])); }
+  for (const k of Object.keys(a.builds)) { const [id, rota] = k.split(','), l = buildsDe(a, +id, rota, itens); if (l.length) builds[k] = l.map(b => ({ ...b, uso: r(b.uso) })); }
+  return { v: 1, tier: a.tier, patch: a.patch, n: a.n, quando: new Date().toISOString().slice(0, 10), medias, builds };
+}
 
 class Riot {
   // cofre: { cifrar, decifrar } ou null; ctx: { pode, tier, regiao, aviso }
@@ -72,4 +79,4 @@ class Riot {
   }
   async ciclo() { let ms = 5000; try { ms = await this.passo(); } catch {} setTimeout(() => this.ciclo(), ms).unref?.(); }
 }
-module.exports = { Riot, juntar, buildsDe, mediaDe, vazia, ZONA };
+module.exports = { TIERS, resumoPublico, Riot, juntar, buildsDe, mediaDe, vazia, ZONA };
