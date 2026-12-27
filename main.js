@@ -1,7 +1,7 @@
 const { powerMonitor, Notification, app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
-const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco();
+const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js');
 if (process.env.ROTA_PASTA) app.setPath('userData', process.env.ROTA_PASTA);
 else { // até à 0.8 a app chamava-se Rota: traz de lá as definições, builds e jogos
   const n = app.getPath('userData'), v = path.join(path.dirname(n), 'Rota'); app.setPath('userData', n);
@@ -25,6 +25,15 @@ let lps = ler('lp.json', {}); // LP depois de cada ranked, por conta
 let jogos = ler('jogos.json', {}); // jogos já vistos, só neste PC
 const builds = new Builds(PASTA), EN = Object.fromEntries(require('./dados/en_GB.json').campeoes.map(c => [c.id, c.nome]));
 const liso = t => String(t).toLowerCase().replace(/&.*$/, '').replace(/[^a-z0-9]/g, ''), porNome = t => (dados.campeoes.find(c => liso(EN[c.id] || c.nome) === liso(t) || c.chave.toLowerCase() === liso(t)) || {}).id;
+// Chave pessoal da Riot: cifrada pelo Windows para esta conta, nunca nas definições nem à vista da interface.
+let api = null, regiaoL = ''; const cofre = () => { const s = require('electron').safeStorage; return s.isEncryptionAvailable() ? { cifrar: t => s.encryptString(t), decifrar: b => s.decryptString(b) } : null; };
+const fazRiot = () => { api = new R0.Riot(PASTA, cofre(), { pode: () => !naPartida && !E.exemplo && !E.carga && !['ChampSelect', 'GameStart', 'InProgress', 'Reconnect'].includes(E.fase), tier: () => E.rank && E.rank.solo && E.rank.solo.tier, aviso: () => { verMedia(); enviar(); },
+  regiao: async () => { if (!regiaoL && lcu.sessao) { const r = await lcu.tenta('/riotclient/region-locale'); if (r && r.region) { regiaoL = r.region; gravar('regiao.json', regiaoL); } } return regiaoL || (regiaoL = ler('regiao.json', '')); } }); verMedia(); api.ciclo(); };
+// As médias da pessoa nas ranked, na rota que mais faz, ao lado das do rank dela.
+function verMedia() {
+  E.riot = api ? api.resumo() : { tem: false, estado: 'sem', n: 0 }; E.compara = null; if (!api || !api.a || E.exemplo) return; const l = E.historico.filter(p => p.fila === 420 && p.rota), c = {}; for (const p of l) (c[p.rota] ||= []).push(p);
+  const [rota, meus] = Object.entries(c).sort((a, b) => b[1].length - a[1].length)[0] || []; if (!meus || meus.length < 3) return; const deles = R0.mediaDe(api.a, rota); if (deles) { const m = A.medias(meus); E.compara = { rota, tier: api.a.tier, eu: { n: m.n, csm: m.csm, visaom: m.visaom, danom: m.danom, ourom: m.ourom, d: m.d, ka: m.k + m.a }, eles: deles }; }
+}
 const elo = () => cfg.elo !== 'meu' ? cfg.elo : String((E.rank && E.rank.solo && E.rank.solo.tier !== 'NONE' && E.rank.solo.tier) || 'all').toLowerCase();
 const lcu = new LCU(); let dados, janela, hud, quadro, tabuleiro, tinhaJanela = false, ecras = [], painelAberto = false, ultimoJogo = null;
 const LOGIN = { name: 'AW Runes', args: ['--escondida'] };
@@ -56,7 +65,7 @@ async function guia(id, rota, quanto = 1) {
   const vistos = aram ? [] : todosDe(id), meus = aram ? E.historico.filter(p => p.campeao === id && p.mapa === 12) : E.eu ? vistos.filter(p => p.puuid === E.eu.puuid) : [], base = sugestao(c, rota);
   let riot = []; if (E.ligado && !E.exemplo) { const r = await lcu.runasRiot(id, aram ? '' : rota, aram ? 12 : 11); if (Array.isArray(r)) riot = r.map(p => ({ estilo: p.primaryPerkStyleId, segundo: p.secondaryPerkStyleId, runas: (p.perks || []).map(x => x.id), feiticos: p.summonerSpellIds })).filter(p => p.runas.length === 9); }
   const g = { id, rota, base, riot, tiers, opgg: op, elo: qual, falhaOp, porChegar: !falhaOp && tiers.some((x, i) => !x[1] && quanto <= (i ? 1 : 0)), semNada: !op && !falhaOp && !quanto, vistos: A.builds(vistos, dados.itens), meus: A.builds(meus, dados.itens) };
-  g.opcoes = O.opcoes(g, minhas.de(id, rota)); g.melhor = O.escolher(g.opcoes, cfg.estilo).k; return g;
+  g.amostra = api && api.a && !aram ? R0.buildsDe(api.a, id, rota, dados.itens) : []; g.opcoes = O.opcoes(g, minhas.de(id, rota)); g.melhor = O.escolher(g.opcoes, cfg.estilo).k; return g;
 }
 const opcaoDe = (g, k) => g.opcoes.find(o => o.k === k) || g.opcoes.find(o => o.k === g.melhor);
 const nomeDe = id => (dados.campeoes.find(c => c.id === id) || { nome: '' }).nome;
@@ -89,6 +98,7 @@ async function carregarEu() {
   await atualizar();
 }
 function fazTracker() {
+  verMedia();
   const eu = E.eu.puuid, vis = new Set(E.historico.map(p => p.jogo)), velhos = Object.values(jogos).map(j => j.find(p => p.puuid === eu)).filter(p => p && !p.curto && !vis.has(p.jogo)), l = [...E.historico, ...velhos].sort((a, b) => b.quando - a.quando), lp = lps[eu] || [];
   E.notas = {}; for (const p of E.historico) { const j = jogos[p.jogo], i = j ? j.findIndex(x => x.puuid === eu) : -1; if (i >= 0) { const n = A.notas(j)[i]; if (n) E.notas[p.jogo] = n; } }
   E.tracker = { sessao: T.sessao(l, lp), serie: T.serie(l), lp: lp.slice(-40), rotas: T.porRota(l), campeoes: A.porCampeao(l).slice(0, 8), ...T.gente(jogos, eu), contra: T.contra(jogos, eu) };
@@ -375,6 +385,7 @@ ipcMain.handle('exemplo', (_, sim) => {
   sincHud(); enviar();
 });
 ipcMain.handle('painel', alternarPainel);
+ipcMain.handle('chaveRiot', (_, t) => { if (!api) return {}; if (t === null) { api.tirar(); verMedia(); enviar(); return {}; } const r = api.por(t); verMedia(); enviar(); return r; });
 ipcMain.handle('admin', () => new Promise(ok => { // se o jogo corre como administrador, as teclas só chegam a quem também corre assim
   if (process.platform !== 'win32') return ok({ erro: 'Só no Windows.' });
   app.releaseSingleInstanceLock(); require('child_process').execFile('powershell', ['-NoProfile', '-Command', `Start-Process -FilePath '${process.execPath.replace(/'/g, "''")}' -Verb RunAs`], { windowsHide: true }, e => { if (!e) return app.exit(0); app.requestSingleInstanceLock(); ok({ erro: 'Não deste autorização, ficou como estava.' }); });
@@ -387,7 +398,7 @@ ipcMain.handle('modoEcra', async (_, m) => {
 ipcMain.handle('apagar', () => { // tudo o que o AW Runes guardou sobre contas e jogos; as definições ficam
   if (E.exemplo) return { erro: 'Sai primeiro do modo de exemplo.' };
   for (const n of ['jogos.json', 'lp.json', 'ultimo.json', 'builds.json']) fs.rmSync(F(n), { force: true });
-  jogos = {}; lps = {}; for (const k in rels) delete rels[k]; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
+  if (api) api.apagar(); verMedia(); jogos = {}; lps = {}; for (const k in rels) delete rels[k]; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
 });
 ipcMain.handle('recarregar', e => { setImmediate(() => { if (!e.sender.isDestroyed()) e.sender.reload(); }); }); // ao mudar de idioma
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });
@@ -397,7 +408,7 @@ const menuTab = () => { if (tabuleiro) tabuleiro.setContextMenu(Menu.buildFromTe
 app.on('before-quit', () => { app.saindo = true; sairFoco(); });
 app.on('second-instance', () => abrir());
 app.on('window-all-closed', () => {});
-app.on('will-quit', () => { globalShortcut.unregisterAll(); if (cfg.atualiza && !naPartida) nova.instalar(false); }); // ao sair, instala o que já estiver descarregado
+app.on('will-quit', () => { if (api) api.gravar(); globalShortcut.unregisterAll(); if (cfg.atualiza && !naPartida) nova.instalar(false); }); // ao sair, instala o que já estiver descarregado
 app.whenReady().then(async () => {
   app.setAppUserModelId('pt.awdigital.awrunes'); Menu.setApplicationMenu(null);
   dados = await carregar(PASTA, cfg.lingua);
@@ -405,5 +416,5 @@ app.whenReady().then(async () => {
   lerArranque(); restaurar(); if (!process.argv.includes('--escondida')) abrir();
   try { tabuleiro = new Tray(icone); tabuleiro.setToolTip('AW Runes'); tabuleiro.on('click', () => abrir()); menuTab(); } catch {}
   atalhos(); const vEcras = () => { ecras = screen.getAllDisplays().map((d, i) => ({ id: d.id, nome: `Ecrã ${i + 1}, ${d.size.width} x ${d.size.height}` })); enviar(); }; vEcras(); screen.on('display-added', vEcras); screen.on('display-removed', vEcras);
-  ciclo(); setTimeout(verNova, 5000); setInterval(verNova, 6 * 36e5);
+  fazRiot(); ciclo(); setTimeout(verNova, 5000); setInterval(verNova, 6 * 36e5);
 });

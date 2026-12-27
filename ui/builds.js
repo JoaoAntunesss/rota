@@ -1,5 +1,5 @@
 // Runas, builds da pessoa e editor. A mesma árvore serve para ver e para editar.
-const TIPO = { minha: 'Tua build', opgg: 'OP.GG', eu: 'Dos teus jogos', riot: 'Sugestão da Riot', vista: 'Vista nos teus jogos', base: 'Base por classe' };
+const TIPO = { minha: 'Tua build', opgg: 'OP.GG', eu: 'Dos teus jogos', riot: 'Sugestão da Riot', vista: 'Vista nos teus jogos', base: 'Base por classe', amostra: 'Jogos do teu rank' };
 const ESTILO = { agressivo: 'Agressivo', distancia: 'À distância', longas: 'Lutas longas', seguro: 'Seguro', escalar: 'Para escalar' };
 const ESCOLHA = [['usada', 'A mais jogada'], ['ganha', 'A que ganha mais'], ['minhas', 'A que uso mais'], ...Object.entries(ESTILO)];
 const RTS = { ...ROTAS, ARAM: 'ARAM' }, sinalR = r => (runaDe(r.runas[0]) || { nome: 'Runas' }).nome;
