@@ -90,10 +90,19 @@ async function carregarEu() {
 }
 function fazTracker() {
   const eu = E.eu.puuid, vis = new Set(E.historico.map(p => p.jogo)), velhos = Object.values(jogos).map(j => j.find(p => p.puuid === eu)).filter(p => p && !p.curto && !vis.has(p.jogo)), l = [...E.historico, ...velhos].sort((a, b) => b.quando - a.quando), lp = lps[eu] || [];
+  E.notas = {}; for (const p of E.historico) { const j = jogos[p.jogo], i = j ? j.findIndex(x => x.puuid === eu) : -1; if (i >= 0) { const n = A.notas(j)[i]; if (n) E.notas[p.jogo] = n; } }
   E.tracker = { sessao: T.sessao(l, lp), serie: T.serie(l), lp: lp.slice(-40), rotas: T.porRota(l), campeoes: A.porCampeao(l).slice(0, 8), ...T.gente(jogos, eu), contra: T.contra(jogos, eu) };
 }
 // Com o cliente fechado mostra-se a última conta, do que ficou neste PC.
 function restaurar() { const u = ler('ultimo.json', null); if (!u || !u.eu) return; Object.assign(E, u, { guardado: true }); puuid = u.eu.puuid; fazTracker(); if (E.historico[0]) fazResumo(E.historico[0].jogo); }
+const doJogo = j => { const id = Object.fromEntries((j.participantIdentities || []).map(i => [i.participantId, i.player || {}])); return (j.participants || []).map(x => { const q = id[x.participantId] || {}; return { ...A.participante(j, x), nome: q.gameName || '', tag: q.tagLine || '', puuid: q.puuid === puuid ? puuid : undefined }; }); };
+// O jogo completo, das duas equipas. Pede-se ao cliente só quando se abre; sem ele, vale o que ficou guardado.
+const rels = {};
+async function relatorio(id) {
+  if (!rels[id] && lcu.sessao && !E.exemplo && !naPartida) { const j = await lcu.tenta('/lol-match-history/v1/games/' + id); if (j && (j.participants || []).length > 1) rels[id] = { l: doJogo(j), eq: A.equipas(j) }; }
+  const r = !E.exemplo && rels[id] || (jogos[id] && { l: jogos[id], eq: {} }); if (!r) return null; const n = A.notas(r.l);
+  return { l: r.l.map((p, i) => ({ ...p, ...n[i], puuid: undefined, eu: !!(E.eu && p.puuid === E.eu.puuid) })), eq: r.eq };
+}
 async function atualizar() {
   E.guardado = false;
   const [r, h] = await Promise.all([lcu.rank(puuid), lcu.historico(puuid, 20)]);
@@ -105,8 +114,7 @@ async function atualizar() {
   let novos = 0; // detalhe de cada jogo, devagar e uma vez só
   for (const p of E.historico) if (p.mapa === 11 && !jogos[p.jogo]) {
     const j = await lcu.jogo(p.jogo); if (!j) continue;
-    const id = Object.fromEntries((j.participantIdentities || []).map(i => [i.participantId, i.player || {}]));
-    jogos[p.jogo] = (j.participants || []).map(x => ({ ...A.participante(j, x), nome: (id[x.participantId] || {}).gameName || '', tag: (id[x.participantId] || {}).tagLine || '', puuid: (id[x.participantId] || {}).puuid === puuid ? puuid : undefined })); novos++;
+    jogos[p.jogo] = doJogo(j); novos++;
     await new Promise(r => setTimeout(r, 250));
   }
   gravar('ultimo.json', { eu: E.eu, rank: E.rank, historico: E.historico, medias: E.medias, campeoes: E.campeoes });
@@ -317,7 +325,7 @@ ipcMain.handle('paginaAtual', async () => { // a página de runas que está esco
   if (!E.ligado || E.exemplo) return { erro: 'Abre primeiro o cliente do LoL.' }; const p = await lcu.tenta('/lol-perks/v1/currentpage');
   return p && p.selectedPerkIds && p.selectedPerkIds.length === 9 ? { nome: p.name, runa: { estilo: p.primaryStyleId, segundo: p.subStyleId, runas: p.selectedPerkIds } } : { erro: 'Não há nenhuma página completa escolhida no cliente.' };
 });
-ipcMain.handle('relatorio', (_, id) => { const j = jogos[id]; return j ? j.map(p => ({ ...p, puuid: undefined, eu: !!(E.eu && p.puuid === E.eu.puuid) })) : null; });
+ipcMain.handle('relatorio', (_, id) => relatorio(+id));
 ipcMain.handle('procurar', async (_, t) => {
   const [n, g] = String(t).split('#').map(x => x.trim()); if (!n || !g) return { erro: 'Escreve o Riot ID completo, com a tag. Por exemplo: Nome#EUW.' };
   if (E.exemplo) return { erro: 'No modo de exemplo não dá para procurar jogadores.' }; if (!E.ligado) return { erro: 'Abre o cliente do LoL para procurares jogadores.' };
@@ -379,7 +387,7 @@ ipcMain.handle('modoEcra', async (_, m) => {
 ipcMain.handle('apagar', () => { // tudo o que o AW Runes guardou sobre contas e jogos; as definições ficam
   if (E.exemplo) return { erro: 'Sai primeiro do modo de exemplo.' };
   for (const n of ['jogos.json', 'lp.json', 'ultimo.json', 'builds.json']) fs.rmSync(F(n), { force: true });
-  jogos = {}; lps = {}; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
+  jogos = {}; lps = {}; for (const k in rels) delete rels[k]; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
 });
 ipcMain.handle('recarregar', e => { setImmediate(() => { if (!e.sender.isDestroyed()) e.sender.reload(); }); }); // ao mudar de idioma
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });

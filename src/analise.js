@@ -9,7 +9,7 @@ function participante(j, p) {
   const s = p.stats || {}, min = Math.max(1, (j.gameDuration || 60) / 60);
   return { jogo: j.gameId, quando: j.gameCreation, fila: j.queueId, mapa: j.mapId, min, campeao: p.championId, equipa: p.teamId, rota: rotaDe(p.timeline), ganhou: !!s.win, k: s.kills || 0, d: s.deaths || 0, a: s.assists || 0,
     cs: (s.totalMinionsKilled || 0) + (s.neutralMinionsKilled || 0), ouro: s.goldEarned || 0, visao: s.visionScore || 0, dano: s.totalDamageDealtToChampions || 0,
-    itens: [0, 1, 2, 3, 4, 5].map(i => s['item' + i]).filter(Boolean), feiticos: [p.spell1Id, p.spell2Id], curto: min < 5,
+    itens: [0, 1, 2, 3, 4, 5].map(i => s['item' + i]).filter(Boolean), feiticos: [p.spell1Id, p.spell2Id], curto: min < 5, nivel: s.champLevel || 0,
     runas: { estilo: s.perkPrimaryStyle, segundo: s.perkSubStyle, runas: [0, 1, 2, 3, 4, 5].map(i => s['perk' + i]).concat([0, 1, 2].map(i => s['statPerk' + i])) } };
 }
 // No histórico, cada jogo traz só o próprio jogador.
@@ -45,6 +45,19 @@ function resumo(p, outros, todos) {
   l.sort((a, b) => b.dif - a.dif);
   return { base: m.n, part, linhas: l, bem: l.filter(x => x.dif > .08).slice(0, 2), melhorar: l.filter(x => x.dif < -.08).reverse().slice(0, 2).sort((a, b) => a.dif - b.dif) };
 }
+// Nota de 0 a 10 dentro do próprio jogo: cada um é comparado com quem fez a mesma rota (ou com a média de todos).
+// Conta abates e assistências por morte, participação, dano, CS, visão e ouro; ganhar vale um pouco. É uma conta da app, não da Riot.
+function notas(l) {
+  if (l.length < 2) return l.map(() => null); const ab = {}; for (const p of l) ab[p.equipa] = (ab[p.equipa] || 0) + p.k;
+  const M = { kda: p => (p.k + p.a + 1) / (p.d + 1), part: p => (p.k + p.a) / Math.max(1, ab[p.equipa]), dano: p => p.dano, cs: p => p.cs, visao: p => p.visao, ouro: p => p.ouro };
+  const PESO = r => r === 'UTILITY' ? { kda: 1.5, part: 1.3, dano: .5, cs: 0, visao: 1.2, ouro: .3 } : { kda: 1.5, part: 1, dano: 1.1, cs: r === 'JUNGLE' ? .5 : .8, visao: .4, ouro: .6 };
+  const v = l.map(p => { const w = PESO(p.rota), rivais = p.rota ? l.filter(x => x.rota === p.rota) : [], base = rivais.length === 2 ? rivais : l; let s = p.ganhou ? 5.6 : 4.6;
+    for (const k in w) { const ref = media((['dano', 'cs', 'visao', 'ouro'].includes(k) ? base : l).map(M[k])); if (ref > 0) s += w[k] * Math.max(-1.3, Math.min(1.3, Math.log2(Math.max(.05, M[k](p) / ref)))); } return Math.max(0, Math.min(10, s)); });
+  const ord = v.map((x, i) => i).sort((a, b) => v[b] - v[a]), melhor = g => ord.find(i => l[i].ganhou === g), a = melhor(true), b = melhor(false);
+  return v.map((x, i) => ({ nota: Math.round(x * 10) / 10, pos: ord.indexOf(i) + 1, mvp: i === a, ace: i === b }));
+}
+// O que cada equipa fez no mapa.
+const equipas = j => Object.fromEntries(((j && j.teams) || []).map(e => [e.teamId, { torres: e.towerKills || 0, dragoes: e.dragonKills || 0, baroes: e.baronKills || 0 }]));
 function contar(l, chave) { const m = new Map(); for (const p of l) { const k = chave(p); if (!k) continue; const x = m.get(k) || { n: 0, v: 0, p }; x.n++; if (p.ganhou) x.v++; m.set(k, x); } return [...m.values()].sort((a, b) => b.n - a.n || b.v - a.v); }
 // Builds vistas nos jogos guardados neste PC (os da pessoa e os de quem jogou com ela).
 function builds(l, itens) {
@@ -124,4 +137,4 @@ function habilidade(h) {
   if (!h.max.length && !h.ordem.length) return null;
   return { max: h.max, ordem: h.ordem };
 }
-module.exports = { habilidade, participante, doHistorico, medias, porCampeao, etiquetas, resumo, builds, aoVivo, objetivos, ouroTempo, juntos };
+module.exports = { notas, equipas, habilidade, participante, doHistorico, medias, porCampeao, etiquetas, resumo, builds, aoVivo, objetivos, ouroTempo, juntos };
