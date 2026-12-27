@@ -201,7 +201,7 @@ async function verVivo() {
   let v; try { v = await aoVivo(); } catch { return false; }
   if (!v || !v.activePlayer || v.activePlayer.error || !v.allPlayers || !v.allPlayers.length) return false;
   let r = A.aoVivo(v, dados, plano); bruto = v;
-  if (!naPartida) { naPartida = true; nova.parar(); E.olheiro = { ...fichasCarga }; fichasCarga = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); if (emUso && (emUso.rota === 'ARAM') !== (mapa === 12)) emUso = null; usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
+  if (!naPartida) { naPartida = true; E.ecra = Ecra.ver(lcu.pasta || cfg.lol); nova.parar(); E.olheiro = { ...fichasCarga }; fichasCarga = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); if (emUso && (emUso.rota === 'ARAM') !== (mapa === 12)) emUso = null; usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
     olhar(r.jogadores).catch(() => {}); if ([11, 12].includes(mapa) && r.eu.campeao) prepararTrocas(r.eu.campeao, mapa === 12 ? 'ARAM' : (emUso && emUso.id === r.eu.campeao && emUso.rota) || r.eu.rota).catch(() => {});
     if (cfg.leve && viva(janela)) { tinhaJanela = janela.isVisible() && !janela.isMinimized(); janela.destroy(); janela = null; } }
   if (r.t > 1) { fimCarga(); if (focoDe !== partida) { focoDe = partida; entrarFoco(); } }
@@ -216,10 +216,12 @@ async function passo() {
   if (E.ligado && E.fase === 'ChampSelect') await verSelecao(); else { E.selecao = null; autoFeito = preparado = 0; if (E.fase === 'Lobby') emUso = null; }
   if (E.ligado && cfg.carga && !naPartida && ['GameStart', 'InProgress'].includes(E.fase)) verCarga().catch(() => {}); else if (!naPartida && !['GameStart', 'InProgress', 'Reconnect'].includes(E.fase)) { fimCarga(); fichasCarga = {}; if (viva(quadro)) sincHud(); }
   const vivo = !naPartida && (!E.ligado || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) && await verVivo();
-  if (!vivo && naPartida && (!['InProgress', 'Reconnect'].includes(E.fase) || ++voltas > 15)) { naPartida = false; partida++; sairFoco(); emUso = null; trocas = []; bruto = null; E.vivo = null; fimCarga(); painelAberto = false; sincHud(); if (tinhaJanela) { tinhaJanela = false; abrir(true); } if (E.ligado) for (const s of [8, 25, 60]) setTimeout(() => !E.exemplo && lcu.sessao && atualizar().catch(() => {}), s * 1000); }
+  if (!vivo && naPartida && (!['InProgress', 'Reconnect'].includes(E.fase) || ++voltas * ritmoJ() > 75)) { naPartida = false; partida++; sairFoco(); emUso = null; trocas = []; bruto = null; E.vivo = null; fimCarga(); painelAberto = false; sincHud(); if (tinhaJanela) { tinhaJanela = false; abrir(true); } if (E.ligado) for (const s of [8, 25, 60]) setTimeout(() => !E.exemplo && lcu.sessao && atualizar().catch(() => {}), s * 1000); }
   enviar();
 }
-async function ciclo() { try { await passo(); } catch (e) { E.aviso = e.message; } setTimeout(ciclo, naPartida ? cfg.ritmo * 1000 : E.fase === 'ChampSelect' ? 1000 : E.ligado ? 2500 : 4000); }
+// Sem nada à vista por cima do jogo, basta saber de vez em quando se a partida ainda dura.
+const quieta = () => E.vivo && !painelAberto && !viva(janela) && (!cfg.hud || E.ecra === 'inteiro' || cfg.quando === 'tecla'), ritmoJ = () => quieta() ? 15 : cfg.ritmo;
+async function ciclo() { try { await passo(); } catch (e) { E.aviso = e.message; } setTimeout(ciclo, naPartida ? ritmoJ() * 1000 : E.fase === 'ChampSelect' ? 1000 : E.ligado ? 2500 : 4000); }
 
 // ---- janelas ----
 const pref = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false };
@@ -247,7 +249,8 @@ function lugarHud() { // só do tamanho do que mostra; a posição é uma percen
 const porBounds = () => { const n = lugarHud(), a = hud.getBounds(); if (['x', 'y', 'width', 'height'].some(k => n[k] !== a[k])) hud.setBounds(n); }; // mexer na janela obriga o Windows a compor o ecrã outra vez
 // Por cima do jogo só em Sem Limites ou em janela: em ecrã inteiro ficaria perdida no ambiente de trabalho.
 const querCarga = () => cfg.carga && !!E.carga && E.carga.aberta && ['semlimites', 'janela'].includes(E.ecra);
-const querHud = () => cfg.hud && !painelAberto && !querCarga() && !!E.vivo && (cfg.quando === 'sempre' || !!E.vivo.eu.morto);
+// Em ecrã inteiro o Windows nunca a mostra: nem se cria.
+const querHud = () => cfg.hud && E.ecra !== 'inteiro' && !painelAberto && !querCarga() && !!E.vivo && (cfg.quando === 'sempre' || !!E.vivo.eu.morto);
 let quizJ = null; const querQuiz = () => cfg.quiz && !!E.carga && E.carga.aberta && ['semlimites', 'janela'].includes(E.ecra);
 function lugarQuiz() { // na margem direita do ecrã de carregamento, ao lado dos quadrados
   const b = ecra().bounds, w = Math.round(Math.min(330, Math.max(232, (b.width - b.height * 1.28) / 2 - 20))), h = Math.min(560, Math.round(b.height * .62)); return { x: b.x + b.width - w - 10, y: b.y + Math.round((b.height - h) / 2), width: w, height: h };
@@ -263,7 +266,7 @@ function sincHud() {
   if (querHud()) { if (!viva(hud)) { hud = sobre('hud', lugarHud()); hud.webContents.on('did-finish-load', () => { if (viva(hud) && querHud()) hud.showInactive(); }); } else { porBounds(); if (!hud.isVisible()) hud.showInactive(); } } else if (viva(hud) && hud.isVisible()) hud.hide();
   if ((painelAberto || qc) && !viva(quadro)) { const q = quadro = sobre('quadro', ecra().bounds, { query: { quadro: '1' } }); q.webContents.on('did-finish-load', () => viva(q) && q.showInactive()); } else if (!painelAberto && !qc && viva(quadro)) { quadro.destroy(); quadro = null; }
 }
-const alternarPainel = () => { if (querCarga()) { E.carga.aberta = false; sincHud(); return enviar(); } if (!E.vivo) return; painelAberto = !painelAberto; sincHud(); enviar(); };
+const alternarPainel = () => { if (querCarga()) { E.carga.aberta = false; sincHud(); return enviar(); } if (!E.vivo) return; painelAberto = !painelAberto; sincHud(); enviar(); if (painelAberto && naPartida) verVivo().then(enviar, () => {}); };
 const alternarHud = () => { cfg.hud = !cfg.hud; guardarCfg(); sincHud(); enviar(); };
 const alternarMini = () => { cfg.mini = !cfg.mini; if (!cfg.hud) cfg.hud = true; guardarCfg(); sincHud(); enviar(); };
 const SITIOS = [{ x: 50, y: .6 }, { x: 99.6, y: 8 }, { x: 99.6, y: 66 }, { x: .4, y: 66 }, { x: .4, y: 8 }];
