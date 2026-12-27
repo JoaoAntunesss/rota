@@ -11,7 +11,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
+const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
 if (lidas.tema && !(lidas.v >= 8)) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
 if (lidas.tema && lidas.v === 8) { cfg.semLimites = false; cfg.ecraVisto = false; if (cfg.ritmo === 2) cfg.ritmo = 5; } // a 0.10.0 mudava o ecrã do LoL sem perguntar, e isso pode baixar os FPS
@@ -204,20 +204,20 @@ async function verVivo() {
   if (!naPartida) { naPartida = true; E.ecra = Ecra.ver(lcu.pasta || cfg.lol); nova.parar(); E.olheiro = { ...fichasCarga }; fichasCarga = {}; plano = []; habil = { ordem: [], max: [] }; const mapa = v.gameData.mapNumber; cfg.dicas++; guardarCfg(); if (emUso && (emUso.rota === 'ARAM') !== (mapa === 12)) emUso = null; usar(emUso && emUso.id === r.eu.campeao ? emUso : null); // a build posta na seleção, ou a que seria posta
     olhar(r.jogadores).catch(() => {}); if ([11, 12].includes(mapa) && r.eu.campeao) prepararTrocas(r.eu.campeao, mapa === 12 ? 'ARAM' : (emUso && emUso.id === r.eu.campeao && emUso.rota) || r.eu.rota).catch(() => {});
     if (cfg.leve && viva(janela)) { tinhaJanela = janela.isVisible() && !janela.isMinimized(); janela.destroy(); janela = null; } }
-  if (r.t > 1) { fimCarga(); if (focoDe !== partida) { focoDe = partida; entrarFoco(); } }
+  if (r.t > 1) { fimCarga(); if (focoDe !== partida) { focoDe = partida; entrarFoco(); minCliente(); } }
   E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0, mediaVisao: (E.medias && E.medias.visaom) || 0 }; sincHud(); return true;
 }
 async function passo() {
   if (E.exemplo) return;
   if (naPartida && await verVivo()) { voltas = 0; return enviar(); } // em jogo só se lê a partida
   const antes = E.ligado; if (!lcu.sessao) lcu.procurar(cfg.lol);
-  if (lcu.sessao) try { E.fase = await lcu.fase() || 'None'; E.ligado = true; if (!antes || !E.eu) { if (!antes && cfg.abreLol && !viva(janela) && !naPartida) abrir(true); await carregarEu(); verEcra().catch(() => {}); } }
+  if (lcu.sessao) try { E.fase = await lcu.fase() || 'None'; E.ligado = true; if (!antes || !E.eu) { if (!antes && cfg.abreLol && !viva(janela) && !naPartida) abrir(true); await carregarEu(); verEcra().catch(() => {}); sincCliente().catch(() => {}); } }
   catch (e) { if (!e.codigo) { lcu.sessao = null; E.ligado = false; E.fase = 'None'; } } else E.ligado = false;
   if (antes !== E.ligado) atalhos(); // a tecla do Focus mode também serve com o cliente aberto
   if (E.ligado && E.fase === 'ChampSelect') await verSelecao(); else { E.selecao = null; autoFeito = preparado = 0; if (E.fase === 'Lobby') emUso = null; }
   if (E.ligado && cfg.carga && !naPartida && ['GameStart', 'InProgress'].includes(E.fase)) verCarga().catch(() => {}); else if (!naPartida && !['GameStart', 'InProgress', 'Reconnect'].includes(E.fase)) { fimCarga(); fichasCarga = {}; if (viva(quadro)) sincHud(); }
   const vivo = !naPartida && (!E.ligado || ['InProgress', 'GameStart', 'Reconnect'].includes(E.fase)) && await verVivo();
-  if (!vivo && naPartida && (!['InProgress', 'Reconnect'].includes(E.fase) || ++voltas * ritmoJ() > 75)) { naPartida = false; partida++; sairFoco(); emUso = null; trocas = []; bruto = null; E.vivo = null; fimCarga(); painelAberto = false; sincHud(); if (tinhaJanela) { tinhaJanela = false; abrir(true); } if (E.ligado) for (const s of [8, 25, 60]) setTimeout(() => !E.exemplo && lcu.sessao && atualizar().catch(() => {}), s * 1000); }
+  if (!vivo && naPartida && (!['InProgress', 'Reconnect'].includes(E.fase) || ++voltas * ritmoJ() > 75)) { naPartida = false; partida++; sairFoco(); verCliente(); emUso = null; trocas = []; bruto = null; E.vivo = null; fimCarga(); painelAberto = false; sincHud(); if (tinhaJanela) { tinhaJanela = false; abrir(true); } if (E.ligado) for (const s of [8, 25, 60]) setTimeout(() => !E.exemplo && lcu.sessao && atualizar().catch(() => {}), s * 1000); }
   enviar();
 }
 // Sem nada à vista por cima do jogo, basta saber de vez em quando se a partida ainda dura.
@@ -327,11 +327,17 @@ function porFoco(v, tecla) {
 function entrarFoco() { if (cfg.foco) { foco.ligar(cfg.focoApps); if (viva(janela) && janela.isVisible()) janela.minimize(); } E.foco = foco.ligado; porEnergia().catch(() => {}); }
 function sairFoco() { foco.desligar(); E.foco = false; if (!naPartida || app.saindo) reporEnergia(); }
 if (cfg.energiaAntes) reporEnergia(); // a app fechou a meio de uma partida
+// O cliente do LoL gasta placa gráfica durante o jogo: modo leve sempre, e minimizado depois de a partida começar.
+let clienteMin = false; async function sincCliente() {
+  if (E.exemplo || naPartida || !lcu.sessao || !['None', 'Lobby', 'EndOfGame'].includes(E.fase)) return;
+  if (cfg.clienteLeve && await lcu.leve(true)) { cfg.clienteMudado = true; guardarCfg(); } else if (!cfg.clienteLeve && cfg.clienteMudado && await lcu.leve(false) !== null) { cfg.clienteMudado = false; guardarCfg(); }
+}
+const minCliente = async () => { if (cfg.clienteLeve && !clienteMin && !E.exemplo) clienteMin = await lcu.janela('minimize'); }, verCliente = () => { if (clienteMin) { clienteMin = false; lcu.janela('show'); } };
 const lolP = () => lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends';
 ipcMain.handle('desempenho', async (_, m) => { if (m && 'janela' in m) await Desempenho.porJanela(lolP(), !!m.janela); return { janela: await Desempenho.janela(lolP()), bateria: powerMonitor.isOnBatteryPower(), apps: foco.abertas(), pode: !!foco.w }; });
 ipcMain.handle('fps', async () => naPartida ? null : Fps.juntar(await Fps.ler(lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends')));
 ipcMain.handle('cfg', async (_, m) => {
-  const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if ('foco' in m) porFoco(!!cfg.foco); cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
+  const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if ('foco' in m) porFoco(!!cfg.foco); if ('clienteLeve' in m) sincCliente().catch(() => {}); cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();
   if (cfg.lingua !== lg) { dados = await carregar(PASTA, cfg.lingua); for (const j of [janela, hud, quadro, quizJ]) if (viva(j)) j.webContents.send('dados', dados); }
   if (m.semLimites) verEcra().catch(() => {});

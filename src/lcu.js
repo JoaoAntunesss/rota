@@ -45,6 +45,12 @@ class LCU {
   rank(puuid) { return this.tenta('/lol-ranked/v1/ranked-stats/' + encodeURIComponent(puuid)); }
   async historico(puuid, n = 20) { const h = await this.tenta(`/lol-match-history/v1/products/lol/${encodeURIComponent(puuid)}/matches?begIndex=0&endIndex=${n - 1}`); return (h && h.games && h.games.games) || []; }
   pessoa(puuid) { return this.tenta('/lol-summoner/v2/summoners/puuid/' + encodeURIComponent(puuid)); }
+  // Modo leve do próprio cliente (Low Spec Mode). Não mexe na opção que o fecha: a Riot liga-a ao erro VAN 7003.
+  async leve(sim) {
+    const u = '/lol-settings/v1/local/lol-user-experience', a = await this.tenta(u); if (!a || !a.data) return null; if (!!a.data.potatoModeEnabled === sim) return false;
+    await this.p(u, { metodo: 'PATCH', corpo: { schemaVersion: a.schemaVersion, data: { ...a.data, potatoModeEnabled: sim } } }); const d = await this.tenta(u); return !!(d && d.data && !!d.data.potatoModeEnabled === sim);
+  }
+  janela(como) { return this.sessao ? this.p('/riotclient/ux-' + como, { metodo: 'POST' }).then(() => true, () => false) : Promise.resolve(false); }
   jogo(id) { return this.tenta('/lol-match-history/v1/games/' + id); }
   async procurarJogador(nome, tag) { const r = await this.tenta(`/lol-summoner/v1/alias/lookup?gameName=${encodeURIComponent(nome)}&tagLine=${encodeURIComponent(tag)}`); return r && r.puuid; }
   runasRiot(campeao, posicao, mapa) { return this.tenta(`/lol-perks/v1/recommended-pages/champion/${campeao}/position/${posicao || 'NONE'}/map/${mapa || 11}`, []); }
