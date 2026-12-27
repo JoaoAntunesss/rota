@@ -18,7 +18,8 @@ const Q = new URLSearchParams(location.search).has('quadro'); let a1 = '', t0 = 
 function agora(v) { const d = Math.min(8, (performance.now() - t0) / 1000); return X.exemplo ? v : { ...v, t: v.t + d, objetivos: v.objetivos.map(o => ({ ...o, falta: Math.max(0, o.falta - d) })).filter(o => !(o.inicio || o.efeito) || o.falta > 0) }; }
 function medir() { const r = $('#medir').getBoundingClientRect(), n = Math.ceil(r.width) + 'x' + Math.ceil(r.height); if (n !== tm && r.width) { tm = n; window.rota.tamanho(Math.ceil(r.width), Math.ceil(r.height)); } }
 function desenhar() {
-  if (!D || !X.cfg || !(X.vivo || X.carga)) return; if (X.carga && !Q) return; const el = $(Q ? '#painel' : '#hud'), v = X.vivo && agora(X.vivo), h = Q ? X.carga ? `<div class="pn cg"><h1>A carregar</h1>${cargaV(X.carga)}<footer><span class="s" style="margin-left:auto">${tecla(X.cfg.atalhos.painel)} fecha</span></footer></div>` : painel(v) : hud(v, X.cfg, X.tracker && X.tracker.sessao, X.builds);
+  if (!D || !X.cfg || !(X.vivo || X.carga)) return; if (X.carga && !Q) return; const el = $(Q ? '#painel' : '#hud'), v = X.vivo && agora(X.vivo), solta = X.carga && X.cfg.cartas && X.carga.j.every(p => p.lugar && p.lugar[2] <= 5), h = Q ? solta ? cartasV(X.carga) : X.carga ? `<div class="pn cg"><h1>A carregar</h1>${cargaV(X.carga)}<footer><span class="s" style="margin-left:auto">${tecla(X.cfg.atalhos.painel)} fecha</span></footer></div>` : painel(v) : hud(v, X.cfg, X.tracker && X.tracker.sessao, X.builds);
+  if (Q) el.classList.toggle('solto', !!solta);
   if (h !== a1) { el.innerHTML = a1 = h; if (emIngles()) traduzir(el); if (!Q) medir(); }
 }
 function novo(x) { if (X.cfg && x.cfg && X.cfg.idioma !== x.cfg.idioma) a1 = ''; X = x; t0 = performance.now(); if (!X.cfg) return; tema(X.cfg); if (!Q) { const e = $('#hud'); e.style.opacity = X.cfg.opacidade; e.style.zoom = X.cfg.escala; } desenhar(); if (!Q && a1) medir(); }

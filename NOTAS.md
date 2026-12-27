@@ -1,12 +1,9 @@
-## AW Runes 0.11.0
+## AW Runes 0.12.0
 
-- No carregamento, os dez jogadores com o rank, os jogos recentes, como se dão com o campeão e quem está a jogar junto. Por cima do jogo só em Sem Limites; em ecrã inteiro aparece na janela da app.
-- Na seleção, mostra os campeões que costumam ganhar a cada adversário já escolhido para a tua rota.
-- Quanto falta para acabar o efeito do Barão e do Dragão Ancião, e de que equipa é.
-- No quadro dos dez jogadores, os teus números ao lado da tua média: CS, visão, participação e diferença para o teu adversário.
-- No resumo do jogo, um gráfico do ouro da tua equipa ao longo da partida.
-- Nas Definições, os FPS que o teu PC fez em cada modo de ecrã, lidos do registo do próprio LoL.
-- Podes esconder a barra e ficar só com o quadro, que abre com a tecla.
-- Os ranks aparecem com os emblemas do LoL no perfil, no carregamento e no quadro, e vês o rank da temporada passada quando era diferente.
-- O quadro dos dez jogadores ficou mais limpo.
-- No Tracker, os teus resultados contra cada campeão que apanhas na tua rota.
+- Focus mode: durante a partida minimiza as outras apps e volta a minimizar as que abrires, menos o Spotify, o Discord e as que escolheres. Nunca fecha nada e no fim repõe as janelas. Liga-se nas Definições, em FPS e Focus mode, ou com Ctrl Shift F a meio da partida.
+- FPS: energia no máximo durante a partida, com o carregador ligado, e um botão para ligar a otimização do Windows para jogos em Sem Limites.
+- No carregamento, uma etiqueta por cima de cada jogador, com o rank, os jogos recentes e quem joga junto.
+- Quiz enquanto o mapa carrega: bandeiras, capitais, jogos, filmes, séries e campeões. Também está na página Em jogo.
+- Os LP que ganhaste ou perdeste aparecem em cada jogo, com o total e um filtro por modo.
+- Lista de jogos mais limpa.
+- A app abre em inglês. O português escolhe-se nas Definições, em Arranque e sistema.
