@@ -5,7 +5,7 @@ on:
     paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   painel:
     runs-on: windows-2022
@@ -40,3 +40,14 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
         with: { name: app, path: dist/AW-Runes-Instalar.exe, if-no-files-found: error }
+  rascunho: # fica como rascunho, que só o dono do repositório vê
+    needs: [painel, app]
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: a }
+      - run: |
+          (cd a/painel && zip -qr ../../painel.zip . -x '*ARM/*' '*arm64/*' '*x86/*')
+          gh release delete teste-gamebar --yes 2>/dev/null || true
+          gh release create teste-gamebar painel.zip a/app/AW-Runes-Instalar.exe --draft --prerelease --target "$GITHUB_SHA" --title "Teste da Game Bar" --notes "Só para testar."
