@@ -1,7 +1,7 @@
 const { powerMonitor, Notification, app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
-const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js'), { Nuvem } = require('./src/nuvem.js'), { Stream, Obs, PECAS } = require('./src/stream.js');
+const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js'), { Nuvem } = require('./src/nuvem.js'), { Stream, Obs, PECAS } = require('./src/stream.js'), { GameBar, pecas } = require('./src/gamebar.js'), gbar = new GameBar();
 if (process.env.ROTA_PASTA) app.setPath('userData', process.env.ROTA_PASTA);
 else { // até à 0.8 a app chamava-se Rota: traz de lá as definições, builds e jogos
   const n = app.getPath('userData'), v = path.join(path.dirname(n), 'Rota'); app.setPath('userData', n);
@@ -49,6 +49,7 @@ const verNova = () => { if (cfg.atualiza && !naPartida && (app.isPackaged || pro
 const cfgUi = () => ({ ...cfg, imagem: temas.imagem(cfg.tema) });
 const enviar = () => {
   verStream(); stream.enviar();
+  E.gbar = gbar.resumo(); if (E.gbar.tem) gbar.escrever(E.vivo && cfg.hud && E.ecra === 'inteiro' ? { jogo: true, cor: cfg.cor || ((cfg.meus.find(t => 'meu:' + t.id === cfg.tema) || {}).cor) || { mar: '#e8674f', ninja: '#e9d48b', tinta: '#b92c1a', neon: '#ff5fb2', torneio: '#ffc53a' }[cfg.tema] || '#4d7dff', pecas: pecas(E.vivo, cfg, dados, E.tracker && E.tracker.sessao, L) } : { jogo: false, dica: L('Prende esta barra com o pionés') });
   if (viva(janela)) janela.webContents.send('estado', { ...E, cfg: cfgUi(), painel: painelAberto, ecras, builds: buildsVivo() });
   if (viva(hud) || viva(quadro)) { const x = { carga: querCarga() ? E.carga : null, vivo: E.vivo, builds: buildsVivo(), olheiro: painelAberto ? E.olheiro : {}, exemplo: E.exemplo, painel: painelAberto, tracker: E.tracker && { sessao: E.tracker.sessao }, cfg: painelAberto || querCarga() ? cfgUi() : { ...cfg, meus: cfg.meus.map(t => ({ id: t.id, cor: t.cor })), imagem: '' } }; for (const j of [hud, quadro]) if (viva(j)) j.webContents.send('estado', x); }
 };
@@ -242,8 +243,9 @@ async function verVivo() {
   if (r.t > 1) { fimCarga(); if (focoDe !== partida) { focoDe = partida; entrarFoco(); minCliente(); } }
   E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0, mediaVisao: (E.medias && E.medias.visaom) || 0 }; sincHud(); return true;
 }
-async function passo() {
+let ecraEm = 0; async function passo() {
   if (E.exemplo) return;
+  if (naPartida && Date.now() - ecraEm > 9000) { ecraEm = Date.now(); const m = Ecra.ver(lcu.pasta || cfg.lol); if (m && m !== E.ecra) { E.ecra = m; sincHud(); } } // a pessoa pode mudar o modo a meio do jogo
   if (naPartida && await verVivo()) { voltas = 0; return enviar(); } // em jogo só se lê a partida
   const antes = E.ligado; if (!lcu.sessao) lcu.procurar(cfg.lol);
   if (lcu.sessao) try { E.fase = await lcu.fase() || 'None'; E.ligado = true; if (!antes || !E.eu) { if (!antes && cfg.abreLol && !viva(janela) && !naPartida) abrir(true); await carregarEu(); verEcra().catch(() => {}); sincCliente().catch(() => {}); } }
@@ -256,7 +258,7 @@ async function passo() {
   enviar();
 }
 // Sem nada à vista por cima do jogo, basta saber de vez em quando se a partida ainda dura.
-const quieta = () => E.vivo && !painelAberto && !viva(janela) && (!cfg.hud || E.ecra === 'inteiro' || cfg.quando === 'tecla') && !stream.l.size, ritmoJ = () => quieta() ? 15 : cfg.ritmo;
+const quieta = () => E.vivo && !painelAberto && !viva(janela) && (!cfg.hud || E.ecra === 'inteiro' || cfg.quando === 'tecla') && !stream.l.size && !(E.gbar && E.gbar.aberto && cfg.hud), ritmoJ = () => quieta() ? 15 : cfg.ritmo;
 async function ciclo() { try { await passo(); } catch (e) { E.aviso = e.message; } setTimeout(ciclo, naPartida ? ritmoJ() * 1000 : E.fase === 'ChampSelect' ? 1000 : E.ligado ? 2500 : 4000); }
 
 // ---- janelas ----
@@ -335,6 +337,7 @@ const verEcra = async () => {
 
 ipcMain.handle('dados', () => dados);
 ipcMain.handle('amostra', () => ({ vivo: require('./src/exemplo.js').fazer(dados, A).vivo, sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 }, stream: (() => { const x = require('./src/exemplo.js').fazer(dados, A), r = bruto; bruto = null; const s = estadoStream(x, { sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 }, lp: [] }, { i: 0, l: [{ runa: sugestao(dados.campeoes.find(c => c.id === x.vivo.eu.campeao), 'MIDDLE').runas[0] }] }); bruto = r; return s; })() })); // para a pré-visualização
+ipcMain.handle('gamebar', async () => { if (!gbar.procurar()) return { erro: 'O painel ainda não está instalado.' }; try { await shell.openExternal(gbar.url()); return {}; } catch { return { erro: 'Não consegui abrir a Game Bar.' }; } });
 ipcMain.handle('streamLink', async (_, p) => { if (!Object.hasOwn(PECAS, p)) return false; if (!cfg.stream) { cfg.stream = true; guardarCfg(); await sincStream(); } await clipboard.writeText(stream.url(p)); return true; });
 ipcMain.handle('obs', async (_, que, m = {}) => { // que: por, tirar ou esquecer
   if (!obs) return { erro: 'Não encontrei o OBS. Abre-o e liga o servidor WebSocket.' }; if (que === 'esquecer') { obs.esquecer(); enviar(); return {}; }

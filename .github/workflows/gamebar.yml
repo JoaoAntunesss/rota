@@ -2,7 +2,7 @@ name: Painel da Game Bar
 on:
   push:
     branches: [gamebar]
-    paths: ['gamebar/**', '.github/workflows/gamebar.yml']
+    paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,3 +22,21 @@ jobs:
         run: Get-ChildItem saida -Recurse -File | Select-Object -ExpandProperty FullName
       - uses: actions/upload-artifact@v4
         with: { name: painel, path: gamebar/saida, if-no-files-found: error }
+  app: # a app desta versão, só para experimentar: não cria nenhuma versão pública
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx electron-builder --win dir --x64 --publish never
+      - name: Instalador
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /INPUTCHARSET UTF8 "/DS=\" "/DVERSAO=$v" "/DRAIZ=$pwd" "/DSAIDA=$pwd\dist\AW-Runes-Instalar.exe" build\instalador.nsi
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: dist/AW-Runes-Instalar.exe, if-no-files-found: error }
