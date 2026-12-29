@@ -1,0 +1,24 @@
+name: Painel da Game Bar
+on:
+  push:
+    branches: [gamebar]
+    paths: ['gamebar/**', '.github/workflows/gamebar.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  painel:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compilar
+        working-directory: gamebar
+        run: msbuild Barra.csproj /restore /t:Build /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageDir="$pwd\saida\" /v:m
+      - name: Juntar
+        shell: pwsh
+        working-directory: gamebar
+        run: Get-ChildItem saida -Recurse -File | Select-Object -ExpandProperty FullName
+      - uses: actions/upload-artifact@v4
+        with: { name: painel, path: gamebar/saida, if-no-files-found: error }
