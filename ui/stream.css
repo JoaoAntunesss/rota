@@ -1,0 +1,27 @@
+/* Painéis da stream: sempre escuros, para se lerem por cima do jogo. O tema só muda a cor de destaque.
+   Sem regras encaixadas nem nada recente: o navegador do OBS e dos outros programas é antigo. */
+.so{background:transparent;overflow:hidden}
+.chega .st{animation:chega .35s cubic-bezier(.2,.8,.3,1)}
+@keyframes chega{from{opacity:0;transform:translateX(-14px)}}
+.st{width:360px;box-sizing:border-box;font-family:B,S,sans-serif;font-size:20px;line-height:1.15;color:#f3f5fa;background:#090c12f2;border-radius:8px;box-shadow:inset 3px 0 0 var(--cor);padding:0 16px 0 18px}
+.st b{font-weight:700;font-variant-numeric:tabular-nums}
+.st .t1{display:block;font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .t2{display:block;font-size:20px;font-weight:600;color:#c3cad8}
+.st .t3{font-size:17px;font-weight:600;color:#a3acbd}
+.st .g{color:#5fe0a6}.st .p{color:#ff8078}
+.st .gd{flex:1;min-width:0}
+.st .hj{display:grid;justify-items:end;gap:1px;text-align:right;white-space:nowrap}
+.st.rk{display:flex;align-items:center;gap:14px;height:92px}
+.st .emb{width:66px;height:66px;object-fit:contain;flex:none}
+.st.bd{display:grid;gap:11px;height:172px;align-content:center}
+.st .cb{display:flex;align-items:center;gap:12px}
+.st .cb .cp{width:52px;height:52px;border-radius:6px;flex:none}
+.st .ru,.st .ip{display:flex;align-items:center;gap:8px}
+.st .ru img{width:26px;height:26px}.st .ru .k{width:34px;height:34px}
+.st .ip img{width:34px;height:34px;border-radius:5px;filter:grayscale(1) brightness(.62)}
+.st .ip .on{filter:none}
+.st.uj{height:112px;display:grid;gap:8px;align-content:center}
+.st.uj>div{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.st.uj>div>span{display:grid;justify-items:center;gap:4px;font-size:17px}
+.st.uj .cp{width:44px;height:44px;border-radius:6px;box-shadow:0 0 0 2px #ff8078}
+.st.uj .v .cp{box-shadow:0 0 0 2px #5fe0a6}

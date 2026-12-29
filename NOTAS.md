@@ -1,4 +1,5 @@
-## AW Runes 0.17.0
+## AW Runes 0.18.0
 
-- Chave da Riot: já podes escolher a tua região em Definições, Builds. Antes era preciso abrir o cliente do LoL uma vez.
-- Preparação para o lançamento: a app já sabe ler médias e builds por rank feitas pela AW, para no futuro não ser precisa chave. Fica desligado até a Riot aprovar.
+- Stream: painéis para o OBS com o teu rank e as vitórias de hoje, as runas e os itens da partida, e os últimos cinco jogos. Entram no OBS com um botão, em Definições, Stream.
+- Também dão no Streamlabs, no TikTok LIVE Studio e noutros programas com fonte de navegador, colando um endereço.
+- Só mostram dados teus: nem o teu nome, nem os outros jogadores.

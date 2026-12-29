@@ -1,7 +1,7 @@
 const { powerMonitor, Notification, app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
-const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js'), { Nuvem } = require('./src/nuvem.js');
+const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js'), { Nuvem } = require('./src/nuvem.js'), { Stream, Obs, PECAS } = require('./src/stream.js');
 if (process.env.ROTA_PASTA) app.setPath('userData', process.env.ROTA_PASTA);
 else { // até à 0.8 a app chamava-se Rota: traz de lá as definições, builds e jogos
   const n = app.getPath('userData'), v = path.join(path.dirname(n), 'Rota'); app.setPath('userData', n);
@@ -11,7 +11,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', folga: 1, quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu' };
+const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', folga: 1, quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu', stream: false, streamPecas: ['rank', 'build', 'jogos'], streamItens: true };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
 if (lidas.tema && !(lidas.v >= 8)) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
 if (lidas.tema && lidas.v === 8) { cfg.semLimites = false; cfg.ecraVisto = false; if (cfg.ritmo === 2) cfg.ritmo = 5; } // a 0.10.0 mudava o ecrã do LoL sem perguntar, e isso pode baixar os FPS
@@ -48,9 +48,23 @@ const verNova = () => { if (cfg.atualiza && !naPartida && (app.isPackaged || pro
 
 const cfgUi = () => ({ ...cfg, imagem: temas.imagem(cfg.tema) });
 const enviar = () => {
+  verStream(); stream.enviar();
   if (viva(janela)) janela.webContents.send('estado', { ...E, cfg: cfgUi(), painel: painelAberto, ecras, builds: buildsVivo() });
   if (viva(hud) || viva(quadro)) { const x = { carga: querCarga() ? E.carga : null, vivo: E.vivo, builds: buildsVivo(), olheiro: painelAberto ? E.olheiro : {}, exemplo: E.exemplo, painel: painelAberto, tracker: E.tracker && { sessao: E.tracker.sessao }, cfg: painelAberto || querCarga() ? cfgUi() : { ...cfg, meus: cfg.meus.map(t => ({ id: t.id, cor: t.cor })), imagem: '' } }; for (const j of [hud, quadro]) if (viva(j)) j.webContents.send('estado', x); }
 };
+// ---- stream ----
+// Só os dados da própria pessoa, e só o que os painéis mostram: nem o nome dela, nem os outros jogadores.
+let obs = null; const estadoStream = (e = E, tk = E.tracker, b = buildsVivo()) => {
+  const q = e.rank && e.rank.solo, s = tk && tk.sessao, v = e.vivo, lpDe = Object.fromEntries((tk && tk.lp || []).filter(x => x.n === 1).map(x => [x.jogo, x.dif])), fr = bruto && bruto.activePlayer && bruto.activePlayer.fullRunes, t = b && b.l[b.i];
+  return { versao: dados.versao + cfg.lingua, cfg: { tema: cfg.tema, cor: cfg.cor, idioma: cfg.idioma, meus: cfg.meus.map(x => ({ id: x.id, cor: x.cor })), imagem: '' }, rank: q && q.tier && q.tier !== 'NONE' ? { tier: q.tier, div: q.division, lp: q.leaguePoints } : null, sessao: s && s.recente ? { v: s.m.vitorias, n: s.m.n, lp: s.lp } : null,
+    jogos: e.historico.filter(p => !p.curto).slice(0, 5).map(p => ({ campeao: p.campeao, ganhou: p.ganhou, k: p.k, d: p.d, a: p.a, lp: lpDe[p.jogo] ?? null })),
+    jogo: v && v.eu.campeao ? { campeao: v.eu.campeao, k: v.eu.k, d: v.eu.d, a: v.eu.a, cs: v.eu.cs, csm: v.eu.csm, t: v.t, runas: fr && fr.generalRunes && fr.generalRunes.length ? fr.generalRunes.map(x => x.id) : t ? t.runa.runas.slice(0, 6) : [], itens: cfg.streamItens ? v.plano || [] : v.eu.itens.filter(i => dados.itens[i] && dados.itens[i].ouro >= 900).slice(0, 6), tem: v.eu.itens } : null };
+};
+const stream = new Stream({ dados: () => dados, estado: () => estadoStream(), imagens: () => [...new Set([dados.cdn, dados.runasCdn].map(x => new URL(x).origin))].join(' '), mudou: () => setImmediate(enviar) });
+const verStream = () => { E.stream = { ...stream.resumo(), obs: !!(obs && obs.tem), porta: obs ? obs.c.porta : 4455 }; };
+const sincStream = async () => { if (cfg.stream) await stream.ligar(); else stream.desligar(); enviar(); };
+// Se o OBS já estava aberto quando a app arrancou, os painéis ficaram vazios: pede-lhe que os volte a carregar.
+setInterval(() => { if (cfg.stream && stream.s && !stream.l.size && obs && obs.tem) obs.acordar().catch(() => {}); }, 20000);
 const guardarCfg = () => gravar('definicoes.json', cfg);
 const todosDe = c => Object.values(jogos).flat().filter(p => p.campeao === c && p.mapa === 11);
 
@@ -242,7 +256,7 @@ async function passo() {
   enviar();
 }
 // Sem nada à vista por cima do jogo, basta saber de vez em quando se a partida ainda dura.
-const quieta = () => E.vivo && !painelAberto && !viva(janela) && (!cfg.hud || E.ecra === 'inteiro' || cfg.quando === 'tecla'), ritmoJ = () => quieta() ? 15 : cfg.ritmo;
+const quieta = () => E.vivo && !painelAberto && !viva(janela) && (!cfg.hud || E.ecra === 'inteiro' || cfg.quando === 'tecla') && !stream.l.size, ritmoJ = () => quieta() ? 15 : cfg.ritmo;
 async function ciclo() { try { await passo(); } catch (e) { E.aviso = e.message; } setTimeout(ciclo, naPartida ? ritmoJ() * 1000 : E.fase === 'ChampSelect' ? 1000 : E.ligado ? 2500 : 4000); }
 
 // ---- janelas ----
@@ -320,7 +334,18 @@ const verEcra = async () => {
 };
 
 ipcMain.handle('dados', () => dados);
-ipcMain.handle('amostra', () => ({ vivo: require('./src/exemplo.js').fazer(dados, A).vivo, sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 } })); // para a pré-visualização
+ipcMain.handle('amostra', () => ({ vivo: require('./src/exemplo.js').fazer(dados, A).vivo, sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 }, stream: (() => { const x = require('./src/exemplo.js').fazer(dados, A), r = bruto; bruto = null; const s = estadoStream(x, { sessao: { recente: true, m: { vitorias: 3, n: 4 }, lp: 41 }, lp: [] }, { i: 0, l: [{ runa: sugestao(dados.campeoes.find(c => c.id === x.vivo.eu.campeao), 'MIDDLE').runas[0] }] }); bruto = r; return s; })() })); // para a pré-visualização
+ipcMain.handle('streamLink', async (_, p) => { if (!Object.hasOwn(PECAS, p)) return false; if (!cfg.stream) { cfg.stream = true; guardarCfg(); await sincStream(); } await clipboard.writeText(stream.url(p)); return true; });
+ipcMain.handle('obs', async (_, que, m = {}) => { // que: por, tirar ou esquecer
+  if (!obs) return { erro: 'Não encontrei o OBS. Abre-o e liga o servidor WebSocket.' }; if (que === 'esquecer') { obs.esquecer(); enviar(); return {}; }
+  const porta = +m.porta, c = { senha: typeof m.senha === 'string' && m.senha ? m.senha.trim().slice(0, 200) : obs.c.senha, porta: porta > 0 && porta < 65536 ? porta : obs.c.porta };
+  try {
+    if (que === 'tirar') { const n = await obs.tirar(c); return { msg: n ? 'Painéis tirados do OBS.' : 'O OBS não tinha painéis da app.' }; }
+    const l = cfg.streamPecas.filter(p => Object.hasOwn(PECAS, p)); if (!l.length) return { erro: 'Escolhe pelo menos um painel.' };
+    cfg.stream = true; guardarCfg(); await sincStream(); if (stream.erro) return { erro: stream.erro };
+    await obs.adicionar(l, p => stream.url(p), c); obs.guardar(c); enviar(); return { msg: 'Já estão no OBS, na cena que tens aberta.' };
+  } catch (e) { return { erro: e.message }; }
+});
 ipcMain.handle('trocar', (_, i) => trocar(+i));
 ipcMain.handle('pronto', e => ({ ...E, ...(viva(quadro) && e.sender === quadro.webContents ? { carga: querCarga() ? E.carga : null } : {}), builds: buildsVivo(), cfg: cfgUi(), painel: painelAberto, ecras }));
 ipcMain.on('tamanho', (e, w, h) => { if (viva(hud) && e.sender === hud.webContents && w > 20 && h > 10 && w < 4000 && h < 2000 && (Math.abs(h - tam.h) > 1 || Math.abs(w - tam.w) > 1)) { tam = { w: Math.ceil(w), h: Math.ceil(h) }; hud.setBounds(lugarHud()); } });
@@ -364,9 +389,10 @@ const lolP = () => lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends';
 ipcMain.handle('desempenho', async (_, m) => { if (m && 'janela' in m) await Desempenho.porJanela(lolP(), !!m.janela); return { janela: await Desempenho.janela(lolP()), bateria: powerMonitor.isOnBatteryPower(), apps: foco.abertas(), pode: !!foco.w }; });
 ipcMain.handle('fps', async () => naPartida ? null : Fps.juntar(await Fps.ler(lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends')));
 ipcMain.handle('cfg', async (_, m) => {
-  const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if ('foco' in m) porFoco(!!cfg.foco); if ('clienteLeve' in m) sincCliente().catch(() => {}); cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
+  const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps', 'streamPecas']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if ('foco' in m) porFoco(!!cfg.foco); if ('clienteLeve' in m) sincCliente().catch(() => {}); cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();
   if (cfg.lingua !== lg) { dados = await carregar(PASTA, cfg.lingua); for (const j of [janela, hud, quadro, quizJ]) if (viva(j)) j.webContents.send('dados', dados); }
+  if ('stream' in m) await sincStream();
   if (m.semLimites) verEcra().catch(() => {});
   if ('idioma' in m) menuTab();
   if ('arranque' in m) { arranque(cfg.arranque); lerArranque(); }
@@ -409,7 +435,7 @@ const menuTab = () => { if (tabuleiro) tabuleiro.setContextMenu(Menu.buildFromTe
 app.on('before-quit', () => { app.saindo = true; sairFoco(); });
 app.on('second-instance', () => abrir());
 app.on('window-all-closed', () => {});
-app.on('will-quit', () => { if (api) api.gravar(); globalShortcut.unregisterAll(); if (cfg.atualiza && !naPartida) nova.instalar(false); }); // ao sair, instala o que já estiver descarregado
+app.on('will-quit', () => { stream.desligar(); if (api) api.gravar(); globalShortcut.unregisterAll(); if (cfg.atualiza && !naPartida) nova.instalar(false); }); // ao sair, instala o que já estiver descarregado
 app.whenReady().then(async () => {
   app.setAppUserModelId('pt.awdigital.awrunes'); Menu.setApplicationMenu(null);
   dados = await carregar(PASTA, cfg.lingua);
@@ -417,5 +443,5 @@ app.whenReady().then(async () => {
   lerArranque(); restaurar(); if (!process.argv.includes('--escondida')) abrir();
   try { tabuleiro = new Tray(icone); tabuleiro.setToolTip('AW Runes'); tabuleiro.on('click', () => abrir()); menuTab(); } catch {}
   atalhos(); const vEcras = () => { ecras = screen.getAllDisplays().map((d, i) => ({ id: d.id, nome: `Ecrã ${i + 1}, ${d.size.width} x ${d.size.height}` })); enviar(); }; vEcras(); screen.on('display-added', vEcras); screen.on('display-removed', vEcras);
-  fazRiot(); ciclo(); setTimeout(verNova, 5000); setInterval(verNova, 6 * 36e5);
+  obs = new Obs(PASTA, cofre()); sincStream(); fazRiot(); ciclo(); setTimeout(verNova, 5000); setInterval(verNova, 6 * 36e5);
 });
