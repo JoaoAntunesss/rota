@@ -151,3 +151,4 @@ a{color:var(--texto);text-underline-offset:2px}
 .dois .cx>p.s+.op{margin-top:14px}
 .pstr{display:grid;gap:12px;justify-items:center;padding:26px 14px;border-radius:6px;border:1px solid var(--linha);background:radial-gradient(420px 260px at 78% 82%,#4d7a5a88,transparent 70%),radial-gradient(360px 240px at 14% 20%,#3b5a8066,transparent 70%),#26352b;color:#eef1f7}
 .obf{display:grid;grid-template-columns:1fr 92px;gap:8px;margin-top:14px}.obf .pesq{width:100%;min-width:0}.obb{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 12px}
+.pas{list-style:none;counter-reset:p;padding:0;margin:14px 0;display:grid;gap:10px}.pas li{counter-increment:p;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;line-height:1.45;padding-top:2px}.pas li::before{content:counter(p);display:grid;place-items:center;width:24px;height:24px;margin-top:-1px;border-radius:50%;background:var(--painel2);font-weight:700;font-size:13px}
