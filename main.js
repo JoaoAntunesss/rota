@@ -53,7 +53,7 @@ const cfgUi = () => ({ ...cfg, imagem: temas.imagem(cfg.tema) });
 const enviar = () => {
   verStream(); stream.enviar();
   if (viva(janela)) janela.webContents.send('estado', { ...E, cfg: cfgUi(), painel: painelAberto, ecras, builds: buildsVivo() });
-  if (viva(hud) || viva(quadro)) { const x = { carga: querCarga() ? E.carga : null, vivo: E.vivo, builds: buildsVivo(), olheiro: painelAberto ? E.olheiro : {}, exemplo: E.exemplo, painel: painelAberto, tracker: E.tracker && { sessao: E.tracker.sessao }, cfg: painelAberto || querCarga() ? cfgUi() : { ...cfg, meus: cfg.meus.map(t => ({ id: t.id, cor: t.cor })), imagem: '' } }; for (const j of [hud, quadro]) if (viva(j)) j.webContents.send('estado', x); }
+  if (viva(hud) || viva(quadro)) { const x = { carga: querCarga() ? E.carga : null, vivo: E.vivo, foco: Date.now() - focoQ < 5000 ? (foco.ligado ? 'on' : 'off') : '', builds: buildsVivo(), olheiro: painelAberto ? E.olheiro : {}, exemplo: E.exemplo, painel: painelAberto, tracker: E.tracker && { sessao: E.tracker.sessao }, cfg: painelAberto || querCarga() ? cfgUi() : { ...cfg, meus: cfg.meus.map(t => ({ id: t.id, cor: t.cor })), imagem: '' } }; for (const j of [hud, quadro]) if (viva(j)) j.webContents.send('estado', x); }
 };
 // ---- stream ----
 // Só os dados da própria pessoa, e só o que os painéis mostram: nem o nome dela, nem os outros jogadores.
@@ -383,11 +383,12 @@ ipcMain.handle('resumo', (_, id) => { const r = fazResumo(id); enviar(); verOuro
 // ---- Focus mode e energia ----
 let focoDe = -1; const porEnergia = async () => { if (!cfg.energia || cfg.energiaAntes) return; const a = await Desempenho.energiaMax(); if (a) { cfg.energiaAntes = a; guardarCfg(); if (!naPartida) reporEnergia(); } }, reporEnergia = () => { if (!cfg.energiaAntes) return; Desempenho.porEnergia(cfg.energiaAntes); cfg.energiaAntes = ''; guardarCfg(); };
 // Um só interruptor: vale já, se houver partida, e para as seguintes.
+let focoQ = 0; const avisoFoco = () => { focoQ = Date.now(); setTimeout(enviar, 5100); }; // diz por cima do jogo que se ligou ou desligou, e sai sozinho
 function porFoco(v, tecla) {
-  cfg.foco = v; guardarCfg(); if (naPartida) { if (v) entrarFoco(); else sairFoco(); } menuTab(); enviar();
+  cfg.foco = v; guardarCfg(); if (naPartida) { if (v) entrarFoco(); else { sairFoco(); avisoFoco(); } } menuTab(); enviar();
   if (tecla && !naPartida && Notification.isSupported()) new Notification({ title: 'Focus mode', body: L(v ? 'Ligado. Começa quando a partida começar.' : 'Desligado.'), silent: true, icon: icone }).show();
 }
-function entrarFoco() { if (cfg.foco) { foco.ligar(cfg.focoApps); if (viva(janela) && janela.isVisible()) janela.minimize(); } E.foco = foco.ligado; porEnergia().catch(() => {}); }
+function entrarFoco() { if (cfg.foco) { if (foco.ligar(cfg.focoApps)) avisoFoco(); if (viva(janela) && janela.isVisible()) janela.minimize(); } E.foco = foco.ligado; porEnergia().catch(() => {}); }
 function sairFoco() { foco.desligar(); E.foco = false; if (!naPartida || app.saindo) reporEnergia(); }
 if (cfg.energiaAntes) reporEnergia(); // a app fechou a meio de uma partida
 // O cliente do LoL gasta placa gráfica durante o jogo: modo leve sempre, e minimizado depois de a partida começar.

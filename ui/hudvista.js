@@ -15,10 +15,12 @@ const gl = id => `<svg class="gl o-${id}" viewBox="0 0 20 20" aria-hidden="true"
 const tempo = o => `<b class="tp ${!o.falta ? 'la' : o.falta <= 60 ? 'ja' : ''}">${o.falta ? rel(o.falta) : 'No mapa'}</b>`;
 // Em baixo, a barra parte-se em duas e fica dos lados do HUD do jogo. Medidas em partes da altura do ecrã, com o HUD do LoL no tamanho 5.
 const BX = (H, folga = 1) => { const w = .662 * H * folga, m = -.0532 * H * folga; return { x: m - w / 2 - .4 * H, l: .4 * H, g: w, r: .302 * H }; };
-function hud(v, c, ses, bs) {
+// As teclas só se mostram meio minuto, nas três primeiras partidas: depois estão nas Definições e não tapam o jogo.
+function hud(v, c, ses, bs, fc) {
   const b = c.blocos, col = c.forma === 'coluna' && !c.mini, bx = c.forma === 'baixo', l = v.objetivos.filter(o => o.inicio ? b.selva : b.objetivos), obj = l.slice(0, c.mini ? 1 : col ? 5 : 3), s = [], d1 = [], d2 = [], e2 = [], em = (l, x) => { (bx ? l : s).push(x); };
   if (obj.length) s.push(`<div class="sg obs">${obj.map(o => `<span class="ob ${o.efeito ? 'ef ' + o.efeito : ''}" title="${o.nome}">${gl(o.id)}${col || o.efeito ? `<em>${col ? o.nome : 'efeito'}</em>` : ''}${tempo(o)}</span>`).join('')}</div>`);
   if (bs && bs.mudou) { const x = bs.l[bs.i]; em(d2, `<div class="sg tb">${rImg(x.runa.runas[0], 'kr')}<span><em>${rotaTroca(x)}</em><b>${x.tipo === 'minha' ? nm(x.nome) : esc(nomeTroca(x))}</b></span><em>${bs.i + 1}/${bs.l.length}</em></div>`); }
+  if (fc) em(d2, `<div class="sg fc ${fc}"><em>Focus mode</em><b class="${fc === 'on' ? 'la' : ''}">${fc === 'on' ? 'Ligado' : 'Desligado'}</b></div>`);
   if (b.item && v.prox) em(d1, `<div class="sg it2">${iImg(v.prox.id, '')}<span>${col ? `<em>${esc(iNome(v.prox.id))}</em>` : ''}<b class="${v.prox.falta ? '' : 'la'}">${v.prox.falta ? `Faltam ${v.prox.falta}` : 'Já tens ouro'}</b><i class="br"><u style="width:${Math.round((v.prox.falta ? v.prox.parte || 0 : 1) * 100)}%"></u></i></span></div>`);
   if (!c.mini) {
     if (b.habilidade && v.habil && v.habil.max.length && !(bx && bs && bs.mudou)) em(d2, `<div class="sg hb">${v.habil.max.map(k => `<kbd>${k}</kbd>`).join('<i></i>')}</div>`);
@@ -27,8 +29,8 @@ function hud(v, c, ses, bs) {
     if (b.sessao && ses && ses.recente && !(bx && bs && bs.mudou)) em(d2, `<div class="sg"><em>Hoje</em><b>${ses.m.vitorias} V ${ses.m.n - ses.m.vitorias} D</b>${ses.lp !== null ? `<b class="${cls(ses.lp)}">${pm(ses.lp)} LP</b>` : ''}</div>`);
   }
   if (!s.length && !d1.length && !d2.length && !e2.length && !(b.caminho && v.caminho && !c.mini && v.t < 210)) return '';
-  const cam = !c.mini && b.caminho && v.caminho && v.t < 210 ? `<div class="cam">${mapaC(v.caminho)}<div><em>${CQN[v.caminho.q]}</em>${passosC(v.caminho)}<em class="ft">${fonteC(v.caminho)}</em><span class="tc"><kbd>${tecla(c.atalhos.caminho)}</kbd><em>muda</em></span></div></div>` : '';
-  const dica = !c.semDica && v.t < 90 ? `<div class="dica"><span><kbd>${tecla(c.atalhos.mini)}</kbd> minimiza</span><span><kbd>${tecla(c.atalhos.hud)}</kbd> esconde</span><span><kbd>${tecla(c.atalhos.canto)}</kbd> muda de sítio</span><span><kbd>${tecla(c.atalhos.painel)}</kbd> os dez jogadores</span></div>` : '';
+  const cam = !c.mini && b.caminho && v.caminho && v.t < 210 ? `<div class="cam">${mapaC(v.caminho)}<em>${CQN[v.caminho.q]}</em></div>` : '';
+  const dica = !c.semDica && c.dicas <= 3 && v.t < 30 ? `<div class="dica"><span><kbd>${tecla(c.atalhos.mini)}</kbd> minimiza</span><span><kbd>${tecla(c.atalhos.hud)}</kbd> esconde</span><span><kbd>${tecla(c.atalhos.canto)}</kbd> muda de sítio</span><span><kbd>${tecla(c.atalhos.painel)}</kbd> os dez jogadores</span></div>` : '';
   if (bx) { const f = l => l.length ? `<div class="brr">${l.join('')}</div>` : ''; return `<div class="bx"><div class="be">${cam}${dica}${f(e2)}${f(s)}</div><div class="bd">${f(d2)}${f(d1)}</div></div>`; }
   return `${s.length ? `<div class="brr ${col ? 'col' : ''}">${s.join('')}</div>` : ''}${cam}${dica}`;
 }
