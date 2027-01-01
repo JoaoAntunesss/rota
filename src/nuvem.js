@@ -7,6 +7,7 @@ function limpar(j, tier) {
   if (!j || j.v !== 1 || j.tier !== tier || !num(j.n) || !/^\d+\.\d+$/.test(j.patch)) return null; const o = { tier, patch: j.patch, n: j.n, medias: {}, builds: {} };
   for (const r of ROTAS) { const m = (j.medias || {})[r]; if (m && CAMPOS.every(k => num(m[k]))) o.medias[r] = Object.fromEntries(CAMPOS.map(k => [k, m[k]])); }
   for (const [k, l] of Object.entries(j.builds || {})) { const [id, r] = k.split(','); if (!/^\d+$/.test(id) || !ROTAS.includes(r) || !Array.isArray(l)) continue; const b = l.slice(0, 4).filter(x => x && x.runa && num(x.runa.estilo) && num(x.runa.segundo) && ids(x.runa.runas, 9, 9) && ids(x.feiticos, 2, 2) && ids(x.plano, 0, 6) && ids(x.extra, 0, 6) && num(x.n) && num(x.v) && x.v <= x.n && num(x.uso) && x.uso <= 1).map(x => ({ runa: { estilo: x.runa.estilo, segundo: x.runa.segundo, runas: x.runa.runas }, feiticos: x.feiticos, plano: x.plano, extra: x.extra, n: x.n, v: x.v, uso: x.uso })); if (b.length) o.builds[k] = b; }
+  o.selva = require('./selva.js').limpar(j.selva);
   return o;
 }
 class Nuvem {

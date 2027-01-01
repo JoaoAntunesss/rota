@@ -20,9 +20,11 @@ function corpoBuild() { // opções à esquerda, a escolhida à direita
   ${arvore(o.runa)}<div class="lin"><div><h3>Feitiços</h3><div class="fsg">${o.feiticos.map(f => fImg(f)).join('')}${sel ? '' : '<span class="s pq">Vão para o jogo na seleção de campeões.</span>'}</div></div>${o.max.length ? `<div><h3>Sobe primeiro</h3><div class="hbs">${o.max.map(k => `<kbd>${k}</kbd>`).join('<i></i>')}</div></div>` : ''}</div>
   <div class="itb"><div><h3>Início</h3>${it(o.inicio)}</div><div><h3>Por esta ordem</h3>${it(o.plano)}</div><div class="w"><h3>Conforme o jogo</h3>${it(o.extra)}</div></div>
   ${o.tipo === 'opgg' ? tabItens(o) : ''}${op && op.core && op.core.n < 300 && o.tipo === 'opgg' ? `<p class="s pq">Esta ordem de itens foi vista em poucos jogos (${op.core.n}).</p>` : ''}</section></div>
+  ${G.selva ? caminhosG() : ''}
   ${o.ordem.length ? `<div class="cx" style="margin-top:14px"><h2>Habilidades por nível</h2><div class="hab">${['Q', 'W', 'E', 'R'].map(k => `<b>${k}</b>${Array.from({ length: 15 }, (_, i) => `<i class="${o.ordem[i] === k ? 'on' : ''}">${o.ordem[i] === k ? i + 1 : ''}</i>`).join('')}`).join('')}</div></div>` : ''}
   ${op && (op.fortes.length || op.fracos.length) ? `<div class="gr dd" style="margin-top:14px">${[['Costuma ganhar contra', op.fortes], ['Costuma perder contra', op.fracos]].map(([t, l]) => `<div class="cx"><h2>${t}</h2>${l.map(x => `<button class="cc" data-c="${x.id}">${cImg(x.id, 'm')}<b>${esc(camp(x.id).nome)}</b><span class="s pq">${wr(x)} em ${mj(x.n)}</span></button>`).join('') || '<p class="s">Sem jogos suficientes.</p>'}</div>`).join('')}</div>` : ''}`;
 }
+const caminhosG = () => { const q = X.cfg.caminho, l = G.selva[q] || G.selva.usado; return `<div class="cx slv"><div class="dcab"><div><h2>Caminho da selva</h2><p class="s pq">Aparece por cima do jogo nos primeiros minutos.</p></div><div class="seg" role="group" aria-label="Caminho da selva">${Object.entries(CQN).map(([k, n]) => `<button data-cam="${k}" aria-pressed="${q === k}">${n}</button>`).join('')}</div></div><div class="lds">${l.map((c, i) => `<div class="ld">${mapaC(c)}<div><h3>${i ? 'Lado vermelho' : 'Lado azul'}</h3>${passosC(c)}<p class="s pq">${fonteC(c)}</p></div></div>`).join('')}</div></div>`; };
 const fonte = () => G.opgg ? `Dados do ${OP}, ${G.rota === 'ARAM' ? 'jogos de ARAM' : ELO[G.elo] || ''}, patch ${esc(D.versao.split('.').slice(0, 2).join('.'))}.${G.opgg.antigo ? ' Sem ligação agora, estes são os últimos guardados.' : ''}` : G.semNada ? 'A pedir os dados ao OP.GG.' : 'Não consegui falar com o OP.GG. Mostro o que há neste PC.';
 // Itens por posição na build, com a percentagem de quem os faz. Vêm do mesmo rank da opção escolhida.
 function tabItens(o) {
@@ -59,6 +61,7 @@ function builds() {
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, R = window.rota, r = ED && ED.runa;
+  if (d.cam) return R.cfg({ caminho: d.cam }).then(() => desenhar());
   if (d.op) { opSel = d.op; desenhar(); if (X.selecao && X.fase === 'ChampSelect' && G.id === X.selecao.id && pag === 'jogo') { b.disabled = true; avisar((await R.importar('tudo', G.id, G.rota, d.op)).msg); } return; }
   if (d.a === 'nova') return editar(vazia()); if (d.a === 'criar') return editar(vazia(G.id, G.rota)); if (d.a === 'copiar') return editar(deOpcao(opcaoAtual(), G.id, G.rota));
   if (d.a === 'editar') { const m = X.minhas.find(x => 'm:' + x.id === opcaoAtual().k); return m && editar(m); }

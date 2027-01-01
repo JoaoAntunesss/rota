@@ -26,8 +26,9 @@ function hud(v, c, ses, bs) {
     if (b.rival && v.rival) em(e2, `<div class="sg">${cImg(v.rival.campeao, 'q')}<b class="${cls(v.rival.dif)}">${sinal(v.rival.dif)}</b><em>em itens</em></div>`);
     if (b.sessao && ses && ses.recente && !(bx && bs && bs.mudou)) em(d2, `<div class="sg"><em>Hoje</em><b>${ses.m.vitorias} V ${ses.m.n - ses.m.vitorias} D</b>${ses.lp !== null ? `<b class="${cls(ses.lp)}">${pm(ses.lp)} LP</b>` : ''}</div>`);
   }
-  if (!s.length && !d1.length && !d2.length && !e2.length) return '';
+  if (!s.length && !d1.length && !d2.length && !e2.length && !(b.caminho && v.caminho && !c.mini && v.t < 210)) return '';
+  const cam = !c.mini && b.caminho && v.caminho && v.t < 210 ? `<div class="cam">${mapaC(v.caminho)}<div><em>${CQN[v.caminho.q]}</em>${passosC(v.caminho)}<em class="ft">${fonteC(v.caminho)}</em><span class="tc"><kbd>${tecla(c.atalhos.caminho)}</kbd><em>muda</em></span></div></div>` : '';
   const dica = !c.semDica && v.t < 90 ? `<div class="dica"><span><kbd>${tecla(c.atalhos.mini)}</kbd> minimiza</span><span><kbd>${tecla(c.atalhos.hud)}</kbd> esconde</span><span><kbd>${tecla(c.atalhos.canto)}</kbd> muda de sítio</span><span><kbd>${tecla(c.atalhos.painel)}</kbd> os dez jogadores</span></div>` : '';
-  if (bx) { const f = l => l.length ? `<div class="brr">${l.join('')}</div>` : ''; return `<div class="bx"><div class="be">${dica}${f(e2)}${f(s)}</div><div class="bd">${f(d2)}${f(d1)}</div></div>`; }
-  return `<div class="brr ${col ? 'col' : ''}">${s.join('')}</div>${dica}`;
+  if (bx) { const f = l => l.length ? `<div class="brr">${l.join('')}</div>` : ''; return `<div class="bx"><div class="be">${cam}${dica}${f(e2)}${f(s)}</div><div class="bd">${f(d2)}${f(d1)}</div></div>`; }
+  return `${s.length ? `<div class="brr ${col ? 'col' : ''}">${s.join('')}</div>` : ''}${cam}${dica}`;
 }

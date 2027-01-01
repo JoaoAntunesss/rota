@@ -152,3 +152,6 @@ a{color:var(--texto);text-underline-offset:2px}
 .pstr{display:grid;gap:12px;justify-items:center;padding:26px 14px;border-radius:6px;border:1px solid var(--linha);background:radial-gradient(420px 260px at 78% 82%,#4d7a5a88,transparent 70%),radial-gradient(360px 240px at 14% 20%,#3b5a8066,transparent 70%),#26352b;color:#eef1f7}
 .obf{display:grid;grid-template-columns:1fr 92px;gap:8px;margin-top:14px}.obf .pesq{width:100%;min-width:0}.obb{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 12px}
 .pas{list-style:none;counter-reset:p;padding:0;margin:14px 0;display:grid;gap:10px}.pas li{counter-increment:p;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;line-height:1.45;padding-top:2px}.pas li::before{content:counter(p);display:grid;place-items:center;width:24px;height:24px;margin-top:-1px;border-radius:50%;background:var(--painel2);font-weight:700;font-size:13px}
+
+/* caminho da selva na página do campeão */
+.slv{margin-top:14px}.slv .dcab{flex-wrap:wrap}.slv .lds{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:14px}.slv .ld{display:flex;gap:18px;align-items:flex-start}.slv .ld .mpc{width:min(232px,46%);height:auto}.slv .ld h3{margin:0 0 10px}.slv .ld>div{min-width:0;flex:1}.slv .psc li{font-size:14px}.slv .ld p{margin-top:12px}@media(max-width:1180px){.slv .lds{grid-template-columns:1fr}}

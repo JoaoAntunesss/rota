@@ -1,7 +1,7 @@
 const { powerMonitor, Notification, app, BrowserWindow, ipcMain, globalShortcut, clipboard, screen, Tray, Menu, dialog, shell, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 const { carregar } = require('./src/dados.js'), { LCU, aoVivo } = require('./src/lcu.js'), A = require('./src/analise.js'), { sugestao, rotaBase } = require('./src/base.js'), { Builds } = require('./src/opgg.js'), T = require('./src/tracker.js'), { Minhas, lerCodigo } = require('./src/minhas.js'), O = require('./src/opcoes.js'), Temas = require('./src/temas.js'), Ecra = require('./src/ecra.js'), { Atualizar } = require('./src/atualizar.js');
-const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js'), { Nuvem } = require('./src/nuvem.js'), { Stream, Obs, PECAS } = require('./src/stream.js');
+const Fps = require('./src/fps.js'), Desempenho = require('./src/desempenho.js'), { Foco } = require('./src/foco.js'), foco = new Foco(), R0 = require('./src/riot.js'), { Nuvem } = require('./src/nuvem.js'), S = require('./src/selva.js'), { Stream, Obs, PECAS } = require('./src/stream.js');
 if (process.env.ROTA_PASTA) app.setPath('userData', process.env.ROTA_PASTA);
 else { // até à 0.8 a app chamava-se Rota: traz de lá as definições, builds e jogos
   const n = app.getPath('userData'), v = path.join(path.dirname(n), 'Rota'); app.setPath('userData', n);
@@ -11,7 +11,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const PASTA = app.getPath('userData'), F = n => path.join(PASTA, n);
 const ler = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), 'utf8')); } catch { return d; } };
 const gravar = (n, v) => { fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(F(n) + '.tmp', JSON.stringify(v)); fs.renameSync(F(n) + '.tmp', F(n)); };
-const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', folga: 1, quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, blocos: { objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu', stream: false, streamPecas: ['rank', 'build', 'jogos'], streamItens: true };
+const CFG = { v: 10, tema: 'aw', cor: '', meus: [], lingua: 'en_GB', idioma: 'en', autoRunas: true, autoFeiticos: true, autoItens: true, estilo: 'usada', flash: 'auto', mais: true, atualiza: true, hud: true, forma: 'barra', folga: 1, quando: 'sempre', carga: true, cartas: true, quiz: true, quizTemas: ['bandeiras', 'capitais', 'jogos', 'filmes', 'series', 'lol'], quizPontos: { n: 0, ok: 0 }, foco: false, focoApps: ['Spotify', 'Discord', 'obs64'], energia: true, energiaAntes: '', clienteLeve: true, clienteMudado: false, pos: { x: 50, y: .6 }, ecra: 0, leve: true, ritmo: 5, mini: false, dicas: 0, ecraVisto: false, semLimites: false, atalhos: { painel: 'Shift+Tab', janela: 'Control+X', mini: 'Control+Shift+M', hud: 'Control+Shift+H', canto: 'Control+Shift+K', build: 'Control+Shift+B', caminho: 'Control+Shift+J', foco: 'Control+Shift+F' }, opacidade: .94, escala: 1, caminho: 'usado', blocos: { caminho: true, objetivos: true, selva: true, item: true, habilidade: true, cs: true, rival: false, sessao: false }, arranque: false, abreLol: true, abreSel: true, avisouFecho: false, lol: '', elo: 'meu', stream: false, streamPecas: ['rank', 'build', 'jogos'], streamItens: true };
 const lidas = ler('definicoes.json', {}); let cfg = { ...CFG, ...lidas };
 if (lidas.tema && !(lidas.v >= 8)) for (const k of ['v', 'autoRunas', 'autoFeiticos', 'autoItens', 'blocos', 'opacidade', 'elo']) cfg[k] = CFG[k]; // a 0.8 mudou a sobreposição e passou a pôr tudo sozinha
 if (lidas.tema && lidas.v === 8) { cfg.semLimites = false; cfg.ecraVisto = false; if (cfg.ritmo === 2) cfg.ritmo = 5; } // a 0.10.0 mudava o ecrã do LoL sem perguntar, e isso pode baixar os FPS
@@ -23,6 +23,9 @@ const minhas = new Minhas(PASTA);
 if (cfg.leve) app.disableHardwareAcceleration(); // a placa gráfica fica toda para o jogo
 let lps = ler('lp.json', {}); // LP depois de cada ranked, por conta
 let jogos = ler('jogos.json', {}); // jogos já vistos, só neste PC
+const selva = new S.Selva(PASTA);
+// O caminho da selva para um campeão e um lado do mapa: o mais usado nos jogos vistos, ou o de base.
+const caminhoDe = (id, eq, q = cfg.caminho) => { const nv = nuvem.de(tierMeu()); return { q, eq, ...S.caminho(id, eq, q, selva.d.meus, S.somar(selva.d.todos, api && api.a && api.a.selva, nv && nv.selva)) }; };
 const builds = new Builds(PASTA), EN = Object.fromEntries(require('./dados/en_GB.json').campeoes.map(c => [c.id, c.nome]));
 const liso = t => String(t).toLowerCase().replace(/&.*$/, '').replace(/[^a-z0-9]/g, ''), porNome = t => (dados.campeoes.find(c => liso(EN[c.id] || c.nome) === liso(t) || c.chave.toLowerCase() === liso(t)) || {}).id;
 // Chave pessoal da Riot: cifrada pelo Windows para esta conta, nunca nas definições nem à vista da interface.
@@ -79,7 +82,7 @@ async function guia(id, rota, quanto = 1) {
   const vistos = aram ? [] : todosDe(id), meus = aram ? E.historico.filter(p => p.campeao === id && p.mapa === 12) : E.eu ? vistos.filter(p => p.puuid === E.eu.puuid) : [], base = sugestao(c, rota);
   let riot = []; if (E.ligado && !E.exemplo) { const r = await lcu.runasRiot(id, aram ? '' : rota, aram ? 12 : 11); if (Array.isArray(r)) riot = r.map(p => ({ estilo: p.primaryPerkStyleId, segundo: p.secondaryPerkStyleId, runas: (p.perks || []).map(x => x.id), feiticos: p.summonerSpellIds })).filter(p => p.runas.length === 9); }
   const g = { id, rota, base, riot, tiers, opgg: op, elo: qual, falhaOp, porChegar: !falhaOp && tiers.some((x, i) => !x[1] && quanto <= (i ? 1 : 0)), semNada: !op && !falhaOp && !quanto, vistos: A.builds(vistos, dados.itens), meus: A.builds(meus, dados.itens) };
-  g.amostra = aram ? [] : (() => { const n = l => l.reduce((s, b) => s + b.n, 0), a = api && api.a ? R0.buildsDe(api.a, id, rota, dados.itens) : [], nv = nuvem.de(tierMeu()), b = nv && nv.builds[id + ',' + rota] || []; return n(b) > n(a) ? b : a; })(); g.opcoes = O.opcoes(g, minhas.de(id, rota)); g.melhor = O.escolher(g.opcoes, cfg.estilo).k; return g;
+  g.amostra = aram ? [] : (() => { const n = l => l.reduce((s, b) => s + b.n, 0), a = api && api.a ? R0.buildsDe(api.a, id, rota, dados.itens) : [], nv = nuvem.de(tierMeu()), b = nv && nv.builds[id + ',' + rota] || []; return n(b) > n(a) ? b : a; })(); g.selva = rota === 'JUNGLE' ? Object.fromEntries(S.ESCOLHAS.map(q => [q, [100, 200].map(eq => caminhoDe(id, eq, q))])) : null; g.opcoes = O.opcoes(g, minhas.de(id, rota)); g.melhor = O.escolher(g.opcoes, cfg.estilo).k; return g;
 }
 const opcaoDe = (g, k) => g.opcoes.find(o => o.k === k) || g.opcoes.find(o => o.k === g.melhor);
 const nomeDe = id => (dados.campeoes.find(c => c.id === id) || { nome: '' }).nome;
@@ -143,7 +146,14 @@ async function atualizar() {
   }
   gravar('ultimo.json', { eu: E.eu, rank: E.rank, historico: E.historico, medias: E.medias, campeoes: E.campeoes });
   if (novos) { const ks = Object.keys(jogos).sort((a, b) => b - a).slice(0, 400); jogos = Object.fromEntries(ks.map(k => [k, jogos[k]])); gravar('jogos.json', jogos); fazTracker(); }
-  if (E.historico[0]) fazResumo(E.historico[0].jogo); enviar(); verOuro().catch(() => {});
+  if (E.historico[0]) fazResumo(E.historico[0].jogo); enviar(); verOuro().catch(() => {}); verCaminhos().catch(() => {});
+}
+// Os caminhos da selva dos últimos jogos, lidos do próprio cliente: um pedido por jogo, uma vez só.
+let aVerCaminhos = false;
+async function verCaminhos() {
+  if (aVerCaminhos) return; aVerCaminhos = true; selva.epoca(dados.versao); let n = 0; try {
+  for (const p of E.historico) { if (naPartida || !lcu.sessao) break; if (p.mapa !== 11 || !jogos[p.jogo] || !selva.falta(p.jogo) || Date.now() - p.quando > 60 * 864e5) continue; const j = await lcu.tenta('/lol-match-history/v1/game-timelines/' + p.jogo, null); if (!j || !Array.isArray(j.frames)) continue; selva.partida(p.jogo, j.frames, jogos[p.jogo].map(x => ({ ...x, eu: x.puuid === puuid }))); n++; await new Promise(r => setTimeout(r, 200)); }
+  } finally { aVerCaminhos = false; if (n) selva.gravar(); }
 }
 // O gráfico do ouro só é pedido para o jogo que está aberto, e fica em memória.
 const ouros = {};
@@ -240,7 +250,7 @@ async function verVivo() {
     if (cfg.leve && viva(janela)) { tinhaJanela = janela.isVisible() && !janela.isMinimized(); janela.destroy(); janela = null; } }
   if (E.carga && r.t <= 1) lugaresDe(v.allPlayers, r.jogadores);
   if (r.t > 1) { fimCarga(); if (focoDe !== partida) { focoDe = partida; entrarFoco(); minCliente(); } }
-  E.vivo = { ...r, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0, mediaVisao: (E.medias && E.medias.visaom) || 0 }; sincHud(); return true;
+  E.vivo = { ...r, caminho: r.sr && r.eu.rota === 'JUNGLE' ? caminhoDe(r.eu.campeao, r.eu.equipa === 'CHAOS' ? 200 : 100) : null, plano, habil: A.habilidade(habil), mediaCs: (E.medias && E.medias.csm) || 0, mediaVisao: (E.medias && E.medias.visaom) || 0 }; sincHud(); return true;
 }
 async function passo() {
   if (E.exemplo) return;
@@ -315,7 +325,8 @@ const SITIOS = [{ x: 50, y: .6 }, { x: 99.6, y: 8 }, { x: 99.6, y: 66 }, { x: .4
 const mudarCanto = () => { if (cfg.forma !== 'coluna') { const a = cfg.forma === 'baixo'; if (a || (cfg.pos.x === SITIOS[0].x && cfg.pos.y === SITIOS[0].y)) { cfg.forma = a ? 'barra' : 'baixo'; if (a) cfg.pos = SITIOS[1]; guardarCfg(); sincHud(); return enviar(); } } const i = SITIOS.findIndex(s => s.x === cfg.pos.x && s.y === cfg.pos.y); cfg.pos = SITIOS[(i + 1) % SITIOS.length]; guardarCfg(); sincHud(); enviar(); };
 const alternarJanela = () => { if (viva(janela) && janela.isVisible() && janela.isFocused()) janela.close(); else abrir(); };
 // As teclas do jogo só ficam presas durante uma partida; fora dela continuam livres para os outros programas.
-const TECLAS = { janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar(), foco: () => porFoco(!cfg.foco, true) }; let presas = false; const querTeclas = () => (!!E.vivo || (!!E.carga && cfg.carga)) && (aFrente || minhaFrente);
+const mudarCaminho = () => { if (!E.vivo || !E.vivo.caminho) return; cfg.caminho = S.ESCOLHAS[(S.ESCOLHAS.indexOf(cfg.caminho) + 1) % 4]; guardarCfg(); E.vivo = { ...E.vivo, caminho: caminhoDe(E.vivo.eu.campeao, E.vivo.caminho.eq) }; enviar(); };
+const TECLAS = { caminho: mudarCaminho, janela: () => alternarJanela(), painel: alternarPainel, hud: alternarHud, mini: alternarMini, canto: mudarCanto, build: () => trocar(), foco: () => porFoco(!cfg.foco, true) }; let presas = false; const querTeclas = () => (!!E.vivo || (!!E.carga && cfg.carga)) && (aFrente || minhaFrente);
 function atalhos() {
   globalShortcut.unregisterAll(); const mau = []; presas = querTeclas();
   for (const [k, f] of Object.entries(TECLAS)) { let ok = false; try { ok = globalShortcut.register(cfg.atalhos[k], f); } catch {} if (!ok) mau.push(k); }
@@ -390,6 +401,7 @@ ipcMain.handle('desempenho', async (_, m) => { if (m && 'janela' in m) await Des
 ipcMain.handle('fps', async () => naPartida ? null : Fps.juntar(await Fps.ler(lcu.pasta || cfg.lol || 'C:\\Riot Games\\League of Legends')));
 ipcMain.handle('cfg', async (_, m) => {
   const lg = cfg.lingua, antigos = cfg.atalhos; for (const k of Object.keys(m)) if (k in CFG && !['meus', 'v', 'dicas'].includes(k) && typeof m[k] === typeof CFG[k]) cfg[k] = m[k]; for (const k of ['quizTemas', 'focoApps', 'streamPecas']) if (!Array.isArray(cfg[k])) cfg[k] = CFG[k]; cfg.focoApps = cfg.focoApps.map(String).filter(Boolean).slice(0, 30); if ('foco' in m) porFoco(!!cfg.foco); if ('clienteLeve' in m) sincCliente().catch(() => {}); cfg.pos = { x: Math.min(100, Math.max(0, +cfg.pos.x || 0)), y: Math.min(100, Math.max(0, +cfg.pos.y || 0)) }; if ('tema' in m && !('cor' in m)) cfg.cor = '';
+  if (!S.ESCOLHAS.includes(cfg.caminho)) cfg.caminho = 'usado'; if ('caminho' in m && E.vivo && E.vivo.caminho) E.vivo = { ...E.vivo, caminho: caminhoDe(E.vivo.eu.campeao, E.vivo.caminho.eq) };
   let mau = []; if ('atalhos' in m) { mau = atalhos(); if (mau.length) { cfg.atalhos = antigos; atalhos(); } } guardarCfg();
   if (cfg.lingua !== lg) { dados = await carregar(PASTA, cfg.lingua); for (const j of [janela, hud, quadro, quizJ]) if (viva(j)) j.webContents.send('dados', dados); }
   if ('stream' in m) await sincStream();
@@ -425,7 +437,7 @@ ipcMain.handle('modoEcra', async (_, m) => {
 ipcMain.handle('apagar', () => { // tudo o que o AW Runes guardou sobre contas e jogos; as definições ficam
   if (E.exemplo) return { erro: 'Sai primeiro do modo de exemplo.' };
   for (const n of ['jogos.json', 'lp.json', 'ultimo.json', 'builds.json']) fs.rmSync(F(n), { force: true });
-  if (api) api.apagar(); nuvem.apagar(); verMedia(); jogos = {}; lps = {}; for (const k in rels) delete rels[k]; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
+  if (api) api.apagar(); nuvem.apagar(); selva.apagar(); verMedia(); jogos = {}; lps = {}; for (const k in rels) delete rels[k]; builds.c = {}; Object.assign(E, { guardado: false, eu: null, rank: null, historico: [], medias: null, campeoes: [], tracker: null, resumo: null }); enviar(); return {};
 });
 ipcMain.handle('recarregar', e => { setImmediate(() => { if (!e.sender.isDestroyed()) e.sender.reload(); }); }); // ao mudar de idioma
 ipcMain.handle('procurarNova', () => { if (!naPartida) nova.procurar(); });
